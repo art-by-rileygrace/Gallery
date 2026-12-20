@@ -104,7 +104,7 @@
       const topIn = Math.min(centre + ph / 2, VIEW_IN - 2);
       const cx = W / 2;
       Object.assign(art.style, { width: pw * ppi + "px", height: ph * ppi + "px", left: cx - (pw * ppi) / 2 + "px", top: floorY - topIn * ppi + "px" });
-      Object.assign(ch.style, { width: CHAIR_W * ppi + "px", left: cx - (CHAIR_W * ppi) / 2 + "px", top: floorY - CHAIR_H * ppi + H * 0.035 + "px" });
+      Object.assign(ch.style, { width: CHAIR_W * ppi + "px", left: W * 0.27 - (CHAIR_W * ppi) / 2 + "px", top: floorY - CHAIR_H * ppi + H * 0.035 + "px" });
       bg.querySelector(".wall-base").style.height = 4 * ppi + "px";
       bg.querySelector(".wall-base").style.bottom = H - floorY + "px";
     }
