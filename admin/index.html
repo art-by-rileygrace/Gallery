@@ -30,6 +30,19 @@
   .pill.done { border-color: #5a8f5a; color: #3b6b3b; }
   .pill.blocked { border-color: #b23a3a; color: #b23a3a; }
   .topbar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 40px; }
+  .work-row { cursor: pointer; } .work-row:hover { background: #fafafa; }
+  .ed { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 28px; margin-top: 20px; align-items: start; }
+  .ed img { width: 100%; background: #eee; }
+  .fld { margin: 0 0 16px; }
+  .val { padding: 6px 8px; margin: 2px -8px 0; cursor: text; border-bottom: 1px dotted #ccc; min-height: 32px; white-space: pre-wrap; }
+  .val:hover, .val:focus { background: #f6f6f6; outline: none; border-bottom-color: #888; }
+  .val .ph { color: #aaa; }
+  .inl { font: inherit; width: 100%; border: 1px solid #111; padding: 6px 8px; background: #fff; }
+  textarea.inl { resize: vertical; }
+  .chk { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-top: 4px; }
+  .chk label { text-transform: none; letter-spacing: 0; font: 300 15px Barlow, sans-serif; color: #333; display: flex; gap: 8px; align-items: center; cursor: pointer; }
+  .chk input { width: auto; }
+  @media (max-width: 700px) { .ed { grid-template-columns: 1fr; } .ed img { max-width: 240px; } }
   .note { white-space: pre-wrap; font-size: 14px; color: #555; margin-top: 4px; }
 </style>
 </head>
@@ -169,25 +182,103 @@ $("upf").addEventListener("submit", async (e) => {
 });
 
 // ---- works ----
+let worksList = [], editing = null, flash = null;           // editing = slug of the work open in the editor
+const coarse = matchMedia("(pointer: coarse)").matches;   // phones: single tap edits instead of double click
+async function loadWorks() { worksList = (await gh.getFile(repo, "data/artworks.json")).json; }
 async function drawWorks() {
-  const [files, works] = await Promise.all([gh.list(repo, "inbox"), fetch("../data/artworks.json?v=" + Date.now()).then((r) => r.json())]);
+  const [files] = await Promise.all([gh.list(repo, "inbox"), loadWorks()]);
+  if (editing) return drawEditor();
   const pend = files.filter((f) => f.name.endsWith(".jpg"));
   $("p-works").innerHTML =
     (pend.length ? `<div class="sec-title" style="margin-top:0">Waiting for the morning run (${pend.length})</div>` + pend.map((f) => `
       <div class="item"><img src="${esc(f.download_url)}" alt=""><div class="b"><b>New photo</b><span class="pill pending">pending</span></div></div>`).join("") : "") +
-    `<div class="sec-title" ${pend.length ? "" : 'style="margin-top:0"'}>On the website (${works.length})</div>` +
-    (works.map((w) => `
-      <div class="item"><img src="../${esc(w.thumb || w.image)}" alt="">
+    `<div class="sec-title" ${pend.length ? "" : 'style="margin-top:0"'}>On the website (${worksList.length}) <span class="hint" style="font-size:12px;letter-spacing:0;text-transform:none">click a work to edit it</span></div>` +
+    (worksList.map((w) => `
+      <div class="item work-row" data-open="${esc(w.slug)}" tabindex="0" role="button"><img src="../${esc(w.thumb || w.image)}" alt="">
         <div class="b"><b>${esc(w.title)}</b>${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
-        <small>${esc([w.medium, w.year, w.price ? G.money(w.price) : ""].filter(Boolean).join(" \u00b7 "))}</small>
-        <button class="btn ghost small" style="margin-top:8px" data-edit="${esc(w.slug)}" data-title="${esc(w.title)}">Request an edit</button></div></div>`).join("") || '<p class="empty">Nothing here yet.</p>');
+        <small>${esc([w.medium, w.year, w.price ? G.money(w.price) : "no price"].filter(Boolean).join(" \u00b7 "))}</small></div></div>`).join("") || '<p class="empty">Nothing here yet.</p>');
 }
-$("p-works").addEventListener("click", async (e) => {
-  const b = e.target.closest("[data-edit]"); if (!b) return;
-  const what = prompt(`What should change about "${b.dataset.title}"? (e.g. new price, mark sold, rename, new description, remove)`);
-  if (!what || !what.trim()) return;
-  try { await file(what.trim(), `[Artwork]\nslug: ${b.dataset.edit}\ntitle: ${b.dataset.title}\nfile: data/artworks.json`); alert("Saved. It will be done in the morning run."); refresh(); }
-  catch (err) { alert("That did not save: " + err.message); }
+$("p-works").addEventListener("click", (e) => { const r = e.target.closest("[data-open]"); if (r) { editing = r.dataset.open; drawEditor(); window.scrollTo(0, 0); } });
+$("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset.open) { editing = e.target.dataset.open; drawEditor(); } });
+
+const FIELDS = [
+  ["title", "Title", "line"], ["year", "Year", "line"], ["medium", "Medium", "line"], ["dimensions", "Dimensions", "line"],
+  ["price", "Price (USD)", "line"], ["category", "Category", "line"], ["description", "Description", "area"],
+];
+const shown = (k, v) => k === "price" ? (v ? G.money(v) : "") : (v ?? "");
+function drawEditor() {
+  const w = worksList.find((x) => x.slug === editing);
+  if (!w) { editing = null; flash = null; return drawWorks(); }
+  const ev = coarse ? "tap" : "double-click";
+  $("p-works").innerHTML = `
+    <button class="btn ghost small" id="back">&larr; All works</button>
+    <div class="ed">
+      <a href="../work.html?w=${encodeURIComponent(w.slug)}" target="_blank"><img src="../${esc(w.image)}" alt="${esc(w.title)}"></a>
+      <div>
+        <p class="hint" style="margin:0 0 18px">${ev[0].toUpperCase() + ev.slice(1)} any text to edit it. Enter saves, Esc cancels. Changes go live in a minute or two.</p>
+        ${FIELDS.map(([k, label, kind]) => `<div class="fld"><div class="lbl">${label}</div>
+          <div class="val ${kind}" data-k="${k}" tabindex="0">${esc(shown(k, w[k])) || '<span class="ph">add ' + label.toLowerCase() + "</span>"}</div></div>`).join("")}
+        <div class="fld"><div class="lbl">Status</div><div class="chk">
+          <label><input type="checkbox" data-t="sold" ${w.sold ? "checked" : ""}> Sold</label>
+          <label><input type="checkbox" data-t="featured" ${w.featured ? "checked" : ""}> Featured on home</label>
+          <label><input type="checkbox" data-t="hidden" ${w.hidden ? "checked" : ""}> Hidden from site</label></div></div>
+        <p class="msg" id="edmsg" role="status"></p>
+      </div>
+    </div>`;
+  $("back").onclick = () => { editing = null; flash = null; drawWorks(); };
+  if (flash) { $("edmsg").className = "msg" + (flash.err ? " err" : ""); $("edmsg").textContent = flash.text; }
+}
+async function saveWork(slug, patch, msgEl) {
+  msgEl.className = "msg"; msgEl.textContent = "Saving\u2026"; flash = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { sha, json } = await gh.getFile(repo, "data/artworks.json");
+      const w = json.find((x) => x.slug === slug);
+      if (!w) throw new Error("That work is no longer in the list.");
+      Object.assign(w, patch);
+      await gh.putFile(repo, "data/artworks.json", JSON.stringify(json, null, 2) + "\n", sha, `Edit ${w.title}`);
+      worksList = json; flash = { text: "Saved. It will be live in a minute or two." }; msgEl.textContent = flash.text; return true;
+    } catch (err) {
+      if (attempt < 2 && /GitHub said (409|422)/.test(err.message)) continue;   // file changed under us: re-read and retry
+      flash = { err: true, text: "Did not save: " + err.message }; msgEl.className = "msg err"; msgEl.textContent = flash.text; return false;
+    }
+  }
+}
+function parseVal(k, raw) {
+  const t = raw.trim();
+  if (k === "price") { if (!t) return null; const n = parseFloat(t.replace(/[^0-9.]/g, "")); return Number.isFinite(n) ? n : undefined; }
+  if (k === "year") { if (!t) return null; const n = parseInt(t, 10); return Number.isFinite(n) ? n : undefined; }
+  if (k === "title" && !t) return undefined;      // a work must keep a title
+  return t;
+}
+function startEdit(el) {
+  if (el.dataset.editing) return;
+  const k = el.dataset.k, w = worksList.find((x) => x.slug === editing);
+  const area = el.classList.contains("area"), cur = w[k] == null ? "" : String(w[k]);
+  el.dataset.editing = "1";
+  const input = document.createElement(area ? "textarea" : "input");
+  input.value = cur; input.className = "inl"; if (area) input.rows = 6;
+  el.replaceChildren(input); input.focus(); input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true; delete el.dataset.editing;
+    const v = parseVal(k, input.value), msg = $("edmsg");
+    if (save && v !== undefined && String(v ?? "") !== cur) {
+      el.textContent = shown(k, v) || ""; if (!el.textContent) el.innerHTML = '<span class="ph">saving\u2026</span>';
+      if (await saveWork(editing, { [k]: v }, msg)) w[k] = v;
+    } else if (save && v === undefined) { flash = { err: true, text: k === "title" ? "A work needs a title." : "That needs to be a number." }; }
+    drawEditor();
+  };
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(false); else if (e.key === "Enter" && (!area || e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(true); } });
+  input.addEventListener("blur", () => finish(true));
+}
+$("p-works").addEventListener(coarse ? "click" : "dblclick", (e) => { const el = e.target.closest(".val"); if (el && editing) { e.preventDefault(); startEdit(el); } });
+$("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("val")) startEdit(e.target); });
+$("p-works").addEventListener("change", async (e) => {
+  const t = e.target.dataset.t; if (!t || !editing) return;
+  const w = worksList.find((x) => x.slug === editing), msg = $("edmsg");
+  const ok = await saveWork(editing, { [t]: e.target.checked }, msg);
+  if (ok) w[t] = e.target.checked; else e.target.checked = !e.target.checked;
 });
 
 // ---- change requests ----
@@ -210,7 +301,7 @@ async function drawActivity() {
   $("p-activity").innerHTML = a.slice().reverse().slice(0, 80).map((x) => `<div class="item"><div class="b"><span class="pill ${x.status === "blocked" ? "blocked" : "done"}" style="margin:0 8px 0 0">${esc(x.status)}</span>${esc(x.summary)}
     <small>${when(x.date)}</small>${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</div></div>`).join("") || '<p class="empty">Nothing yet. After a morning run, what it did shows up here.</p>';
 }
-function refresh() { drawWorks().catch(console.warn); drawChanges().catch(console.warn); drawActivity(); }
+function refresh() { if (!editing) drawWorks().catch(console.warn); drawChanges().catch(console.warn); drawActivity(); }
 route();
 </script>
 </body>

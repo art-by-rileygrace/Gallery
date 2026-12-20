@@ -19,7 +19,7 @@ export async function login(password, base = "") {
 }
 
 async function api(repo, path, opt = {}) {
-  const r = await fetch(`https://api.github.com/repos/${repo}/${path}`, {
+  const r = await fetch(`${localStorage.getItem("gallery-api") || "https://api.github.com"}/repos/${repo}/${path}`, {
     ...opt, headers: { Accept: "application/vnd.github+json", Authorization: "Bearer " + token(), ...(opt.headers || {}) },
   });
   if (r.status === 401) { logout(); throw new Error("Session expired. Please log in again."); }
@@ -37,3 +37,14 @@ export async function create(repo, path, bytesOrString, message) {
   return api(repo, `contents/${path}`, { method: "PUT", body: JSON.stringify({ message, content: btoa(bin), branch: "main" }) });
 }
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+// read a JSON file together with its sha, and update it (retry on conflicts is the caller's job)
+export async function getFile(repo, path) {
+  const f = await api(repo, `contents/${path}?ref=main&_=${Date.now()}`);
+  return { sha: f.sha, json: JSON.parse(new TextDecoder().decode(unb64(f.content.replace(/\n/g, "")))) };
+}
+export async function putFile(repo, path, text, sha, message) {
+  const u8 = new TextEncoder().encode(text);
+  let bin = ""; for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000));
+  return api(repo, `contents/${path}`, { method: "PUT", body: JSON.stringify({ message, content: btoa(bin), sha, branch: "main" }) });
+}
