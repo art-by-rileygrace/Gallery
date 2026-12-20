@@ -4,17 +4,5 @@
     "status": "done",
     "summary": "Added 5 paintings: Stacked Books, Irises, Pasture by the Sea, Meeting, Tiger Lily",
     "note": "Cropped to the painted surface and evened out the lighting. Prices, mediums and sizes are blank: file a change or fill them in on upload next time."
-  },
-  {
-    "date": "2026-12-20T17:22:59Z",
-    "status": "blocked",
-    "summary": "Could not add upload testrun1",
-    "note": "The photo is the same painting as the existing Irises, so nothing was added. Upload again with a note if it is a different piece."
-  },
-  {
-    "date": "2026-12-20T17:27:53Z",
-    "status": "done",
-    "summary": "Added Drifting Blossoms",
-    "note": "Cropped away the mat, table and shadow, and straightened the tilt. Description written by the run: file a change if you want it different."
   }
 ]
