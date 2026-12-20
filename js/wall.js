@@ -6,7 +6,7 @@
   ];
   const FLOOR_Y = 0.88;      // floor line as a fraction of stage height
   const VIEW_IN = 68;        // inches of wall visible between the floor line and the top of the stage
-  const CHAIR_W = 30, CHAIR_H = 35; // inches
+  const CHAIR_W = 31, CHAIR_H = 28.5; // inches (photo is 700 x 643)
   const lastColor = () => localStorage.getItem("gallery-wall") || COLORS[0][1];
 
   // parse "24 x 30 in" / "24 × 30" / "60 x 90 cm" -> [w, h] in inches
@@ -23,18 +23,8 @@
     return r >= 1 ? { w: long, h: long / r, known: false } : { w: long * r, h: long, known: false };
   }
 
-  const chair = `
-  <svg viewBox="0 0 300 360" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <ellipse cx="150" cy="352" rx="128" ry="9" fill="rgba(0,0,0,.28)"/>
-    <path d="M62 262 L48 350 L62 350 L82 262Z" fill="#8a6a45"/><path d="M238 262 L252 350 L238 350 L218 262Z" fill="#8a6a45"/>
-    <path d="M78 262 L74 330 L86 330 L96 262Z" fill="#6f5436"/><path d="M222 262 L226 330 L214 330 L204 262Z" fill="#6f5436"/>
-    <rect x="26" y="70" width="248" height="150" rx="46" fill="#c7b69a"/>
-    <rect x="44" y="84" width="212" height="128" rx="36" fill="#d6c8ae"/>
-    <rect x="8" y="150" width="48" height="112" rx="22" fill="#bfae92"/><rect x="244" y="150" width="48" height="112" rx="22" fill="#bfae92"/>
-    <rect x="40" y="196" width="220" height="70" rx="22" fill="#cdbd9f"/>
-    <rect x="48" y="200" width="204" height="40" rx="18" fill="#dccfb6"/>
-    <path d="M44 214 Q150 232 256 214" stroke="rgba(0,0,0,.12)" stroke-width="2" fill="none"/>
-  </svg>`;
+  const CHAIR_SRC = (document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/js\/wall\.js.*$/, "") : "") + "images/chair.png";
+  const chair = `<span class="wall-shadow"></span><img src="${CHAIR_SRC}" alt="" draggable="false">`;
 
   const STYLE = `
 .wall-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(20,20,20,.72); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
@@ -46,7 +36,8 @@
 .wall-base { position: absolute; left: 0; right: 0; background: rgba(255,255,255,.5); box-shadow: 0 -1px 0 rgba(0,0,0,.12), 0 2px 3px rgba(0,0,0,.18); }
 .wall-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 12%; background: repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 1px, transparent 1px 11%), linear-gradient(#a98159, #8a6541); }
 .wall-chair { position: absolute; }
-.wall-chair svg { display: block; width: 100%; height: auto; }
+.wall-chair img { display: block; width: 100%; height: auto; position: relative; }
+.wall-shadow { position: absolute; left: 4%; right: -2%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.38), transparent 70%); filter: blur(3px); }
 .wall-art { position: absolute; display: block; box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 14px 26px -10px rgba(0,0,0,.45); outline: 1px solid rgba(0,0,0,.08); background: #fff; }
 .wall-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .wall-sw { display: flex; flex-wrap: wrap; gap: 8px; }
