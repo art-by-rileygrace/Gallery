@@ -1,0 +1,35 @@
+# Deploys the site to GitHub Pages on every push to main.
+# Stamps each CSS/JS URL (?v=...) with the commit id so browsers never reuse stale files,
+# and leaves the unprocessed upload folders and developer files out of the published site.
+name: Deploy site
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp asset versions
+        run: |
+          V="${GITHUB_SHA::10}"
+          grep -rlE '\?v=[A-Za-z0-9]+' --include='*.html' --include='*.js' . | xargs -r sed -i -E "s/\?v=[A-Za-z0-9]+/?v=${V}/g"
+          echo "stamped ${V}"
+      - name: Remove files that should not be published
+        run: rm -rf inbox queue blocked scripts docs README.md .github .git
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
