@@ -43,6 +43,17 @@
   .chk label { text-transform: none; letter-spacing: 0; font: 300 15px Barlow, sans-serif; color: #333; display: flex; gap: 8px; align-items: center; cursor: pointer; }
   .chk input { width: auto; }
   @media (max-width: 700px) { .ed { grid-template-columns: 1fr; } .ed img { max-width: 240px; } }
+  .crop { width: 240px; aspect-ratio: 4 / 5; position: relative; overflow: hidden; background: #eee; touch-action: none; cursor: grab; user-select: none; }
+  .crop img { position: absolute; max-width: none; pointer-events: none; }
+  .crop:active { cursor: grabbing; }
+  .ab { display: grid; grid-template-columns: minmax(0, 240px) 1fr; gap: 28px; align-items: start; }
+  .ab .photo img { width: 100%; display: block; background: #eee; }
+  .ab .photo .none { aspect-ratio: 4 / 5; background: #f3f3f3; color: #aaa; display: flex; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: 14px; }
+  .para { position: relative; }
+  .para .rm { position: absolute; right: -4px; top: 4px; background: none; border: 0; color: #aaa; cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 6px; }
+  .para .rm:hover { color: #b23a3a; }
+  .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  @media (max-width: 700px) { .ab { grid-template-columns: 1fr; } .ab .photo { max-width: 240px; } }
   .note { white-space: pre-wrap; font-size: 14px; color: #555; margin-top: 4px; }
 </style>
 </head>
@@ -69,6 +80,7 @@
   <div class="tabs" id="tabs">
     <button data-t="upload" class="on">Add art</button>
     <button data-t="works">Works</button>
+    <button data-t="about">About</button>
     <button data-t="changes">Edit site</button>
     <button data-t="activity">Activity</button>
   </div>
@@ -93,6 +105,8 @@
   </div>
 
   <div class="panel" id="p-works" hidden></div>
+
+  <div class="panel" id="p-about" hidden></div>
 
   <div class="panel" id="p-changes" hidden>
     <p class="hint" style="margin:0 0 20px">Ask for any change to the site: wording, layout, a price, marking a piece sold, a new about text. The morning run makes it.
@@ -136,7 +150,7 @@ $("out").onclick = () => { gh.logout(); route(); };
 $("tabs").addEventListener("click", (e) => {
   const t = e.target.closest("button")?.dataset.t; if (!t) return;
   for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.t === t);
-  for (const n of ["upload", "works", "changes", "activity"]) $("p-" + n).hidden = n !== t;
+  for (const n of ["upload", "works", "about", "changes", "activity"]) $("p-" + n).hidden = n !== t;
 });
 
 // ---- upload ----
@@ -281,6 +295,123 @@ $("p-works").addEventListener("change", async (e) => {
   if (ok) w[t] = e.target.checked; else e.target.checked = !e.target.checked;
 });
 
+// ---- about page ----
+let siteData = null;
+async function commitSite(mutate, label) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const { sha, json } = await gh.getFile(repo, "data/site.json");
+      mutate(json);
+      await gh.putFile(repo, "data/site.json", JSON.stringify(json, null, 2) + "\n", sha, label);
+      siteData = json; return { ok: true };
+    } catch (err) {
+      if (attempt < 2 && /GitHub said (409|422)/.test(err.message)) continue;
+      return { ok: false, error: err.message };
+    }
+  }
+}
+let aboutFlash = null;
+async function drawAbout() {
+  if (!siteData) siteData = (await gh.getFile(repo, "data/site.json")).json;
+  const d = siteData, paras = d.about || [];
+  const ev = coarse ? "Tap" : "Double-click";
+  const one = (k, label) => `<div class="fld"><div class="lbl">${label}</div><div class="val line" data-s="${k}" tabindex="0">${esc(d[k] || "") || '<span class="ph">add ' + label.toLowerCase() + "</span>"}</div></div>`;
+  $("p-about").innerHTML = `
+    <p class="hint" style="margin:0 0 22px">${ev} any text to edit it. Enter saves, Esc cancels. Changes go live in a minute or two.</p>
+    <div class="ab">
+      <div class="photo">
+        ${d.portrait ? `<img src="../${esc(d.portrait)}" alt="Headshot">` : '<div class="none">No headshot yet</div>'}
+        <div class="row-btns"><button class="btn ghost small" id="pickphoto">${d.portrait ? "Change photo" : "Add photo"}</button>${d.portrait ? '<button class="btn ghost small" id="rmphoto">Remove</button>' : ""}</div>
+        <input type="file" id="photofile" accept="image/*" hidden>
+        <div id="cropbox"></div>
+      </div>
+      <div>
+        ${one("name", "Name")}${one("email", "Email")}${one("instagram", "Instagram link")}
+        <div class="lbl" style="margin:22px 0 4px">About text</div>
+        ${paras.map((t, i) => `<div class="fld para"><div class="val area" data-p="${i}" tabindex="0">${esc(t)}</div><button class="rm" data-rm="${i}" title="Remove paragraph" aria-label="Remove paragraph">&times;</button></div>`).join("")}
+        <button class="btn ghost small" id="addpara">+ Add paragraph</button>
+        <p class="msg ${aboutFlash?.err ? "err" : ""}" id="abmsg" role="status">${esc(aboutFlash?.text || "")}</p>
+      </div>
+    </div>`;
+}
+async function saveAbout(mutate, label) {
+  aboutFlash = { text: "Saving\u2026" }; if ($("abmsg")) $("abmsg").textContent = "Saving\u2026";
+  const r = await commitSite(mutate, label);
+  aboutFlash = r.ok ? { text: "Saved. It will be live in a minute or two." } : { err: true, text: "Did not save: " + r.error };
+  return r.ok;
+}
+function inlineEdit(el, cur, area, save) {
+  if (el.dataset.editing) return; el.dataset.editing = "1";
+  const input = document.createElement(area ? "textarea" : "input");
+  input.value = cur; input.className = "inl"; if (area) input.rows = 6;
+  el.replaceChildren(input); input.focus(); input.select();
+  let done = false;
+  const finish = async (ok) => { if (done) return; done = true; delete el.dataset.editing; if (ok && input.value.trim() !== cur) await save(input.value.trim()); drawAbout(); };
+  input.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(false); else if (e.key === "Enter" && (!area || e.metaKey || e.ctrlKey)) { e.preventDefault(); finish(true); } });
+  input.addEventListener("blur", () => finish(true));
+}
+function editAbout(el) {
+  if (!el || !siteData) return;
+  if (el.dataset.s) { const k = el.dataset.s; inlineEdit(el, siteData[k] || "", false, (v) => k === "name" && !v ? (aboutFlash = { err: true, text: "The site needs a name." }) : saveAbout((j) => { j[k] = v; }, `Edit ${k}`)); }
+  else if (el.dataset.p != null) {
+    const i = +el.dataset.p;
+    inlineEdit(el, siteData.about[i] || "", true, (v) => saveAbout((j) => { if (v) j.about[i] = v; else j.about.splice(i, 1); }, "Edit about text"));
+  }
+}
+$("p-about").addEventListener(coarse ? "click" : "dblclick", (e) => { const el = e.target.closest(".val"); if (el) { e.preventDefault(); editAbout(el); } });
+$("p-about").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("val")) editAbout(e.target); });
+$("p-about").addEventListener("click", async (e) => {
+  const t = e.target;
+  if (t.id === "addpara") { if (await saveAbout((j) => { (j.about = j.about || []).push("New paragraph. Double-click to write it."); }, "Add about paragraph")) drawAbout(); else drawAbout(); }
+  else if (t.dataset.rm != null) { const i = +t.dataset.rm; if (confirm("Remove this paragraph?")) { await saveAbout((j) => { j.about.splice(i, 1); }, "Remove about paragraph"); drawAbout(); } }
+  else if (t.id === "rmphoto") { if (confirm("Remove the headshot from the About page?")) { await saveAbout((j) => { j.portrait = ""; }, "Remove headshot"); drawAbout(); } }
+  else if (t.id === "pickphoto") $("photofile").click();
+});
+$("p-about").addEventListener("change", (e) => { if (e.target.id === "photofile" && e.target.files[0]) startCrop(e.target.files[0]); });
+
+// headshot: pick, drag to position, zoom, then it is cropped to 4:5 in the browser and saved
+async function startCrop(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const box = $("cropbox"), FW = 240, FH = 300;
+  box.innerHTML = `<p class="hint" style="margin:16px 0 8px">Drag to position, slide to zoom.</p>
+    <div class="crop" id="crop"><img id="cimg" alt=""></div>
+    <input type="range" id="zoom" min="1" max="3" step="0.01" value="1" style="margin:10px 0" aria-label="Zoom">
+    <div class="row-btns"><button class="btn small" id="savephoto">Save photo</button><button class="btn ghost small" id="cancelphoto">Cancel</button></div>
+    <p class="msg" id="phmsg"></p>`;
+  const img = $("cimg"), crop = $("crop"), zoom = $("zoom");
+  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+  img.src = c.toDataURL("image/jpeg", 0.85);
+  const cover = Math.max(FW / bmp.width, FH / bmp.height);          // scale at which the photo just covers the frame
+  let s = 1, ox = 0, oy = 0;
+  const place = () => {
+    const iw = bmp.width * cover * s, ih = bmp.height * cover * s;
+    ox = Math.min(0, Math.max(FW - iw, ox)); oy = Math.min(0, Math.max(FH - ih, oy));
+    Object.assign(img.style, { width: iw + "px", height: ih + "px", left: ox + "px", top: oy + "px" });
+  };
+  const centre = () => { const iw = bmp.width * cover * s, ih = bmp.height * cover * s; ox = (FW - iw) / 2; oy = (FH - ih) / 2; place(); };
+  centre();
+  zoom.oninput = () => { const f = (-ox + FW / 2) / (bmp.width * cover * s), g = (-oy + FH / 2) / (bmp.height * cover * s); s = +zoom.value; ox = FW / 2 - f * bmp.width * cover * s; oy = FH / 2 - g * bmp.height * cover * s; place(); };
+  let drag = null;
+  crop.onpointerdown = (e) => { drag = { x: e.clientX - ox, y: e.clientY - oy }; crop.setPointerCapture(e.pointerId); };
+  crop.onpointermove = (e) => { if (drag) { ox = e.clientX - drag.x; oy = e.clientY - drag.y; place(); } };
+  crop.onpointerup = () => { drag = null; };
+  $("cancelphoto").onclick = () => { box.innerHTML = ""; $("photofile").value = ""; };
+  $("savephoto").onclick = async () => {
+    const m = $("phmsg"); $("savephoto").disabled = true; m.className = "msg"; m.textContent = "Saving\u2026";
+    try {
+      const iw = bmp.width * cover * s, ih = bmp.height * cover * s;
+      const out = document.createElement("canvas"); out.width = 1000; out.height = 1250;
+      out.getContext("2d").drawImage(bmp, (-ox / iw) * bmp.width, (-oy / ih) * bmp.height, (FW / iw) * bmp.width, (FH / ih) * bmp.height, 0, 0, 1000, 1250);
+      const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.9));
+      const path = `images/portrait-${gh.uid()}.jpg`;
+      await gh.create(repo, path, blob, "Add headshot");
+      const r = await commitSite((j) => { j.portrait = path; }, "Set headshot");
+      if (!r.ok) throw new Error(r.error);
+      aboutFlash = { text: "Saved. It will be live in a minute or two." }; drawAbout();
+    } catch (err) { m.className = "msg err"; m.textContent = "Did not save: " + err.message; $("savephoto").disabled = false; }
+  };
+}
+
 // ---- change requests ----
 const file = (request, pinned) => { const id = gh.uid(); return gh.create(repo, `queue/${id}.json`, JSON.stringify({ id, created: new Date().toISOString(), request, pinned: pinned || null }, null, 2), "Change request"); };
 $("chf").addEventListener("submit", async (e) => {
@@ -301,7 +432,7 @@ async function drawActivity() {
   $("p-activity").innerHTML = a.slice().reverse().slice(0, 80).map((x) => `<div class="item"><div class="b"><span class="pill ${x.status === "blocked" ? "blocked" : "done"}" style="margin:0 8px 0 0">${esc(x.status)}</span>${esc(x.summary)}
     <small>${when(x.date)}</small>${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</div></div>`).join("") || '<p class="empty">Nothing yet. After a morning run, what it did shows up here.</p>';
 }
-function refresh() { if (!editing) drawWorks().catch(console.warn); drawChanges().catch(console.warn); drawActivity(); }
+function refresh() { if (!editing) drawWorks().catch(console.warn); drawAbout().catch(console.warn); drawChanges().catch(console.warn); drawActivity(); }
 route();
 </script>
 </body>
