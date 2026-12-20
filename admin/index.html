@@ -54,6 +54,8 @@
   .para .rm:hover { color: #b23a3a; }
   .row-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   @media (max-width: 700px) { .ab { grid-template-columns: 1fr; } .ab .photo { max-width: 240px; } }
+  .dimrow { display: flex; align-items: center; gap: 8px; } .dimrow input { width: 90px; } .dimrow select { width: auto; }
+  .dimed { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .dimed input { width: 90px; } .dimed select { width: auto; }
   .note { white-space: pre-wrap; font-size: 14px; color: #555; margin-top: 4px; }
 </style>
 </head>
@@ -94,7 +96,9 @@
         <div class="field"><label for="ut">Name (optional)</label><input id="ut" placeholder="Leave blank for a suggested title"></div>
         <div class="field"><label for="up">Price in USD (optional)</label><input id="up" inputmode="decimal" placeholder="e.g. 1200"></div>
         <div class="field"><label for="um">Medium</label><input id="um" placeholder="Oil on canvas"></div>
-        <div class="field"><label for="ud">Dimensions</label><input id="ud" placeholder="24 x 30 in"></div>
+        <div class="field"><label for="udw">Dimensions (width &times; height)</label>
+          <div class="dimrow"><input id="udw" inputmode="decimal" placeholder="24" aria-label="Width"><span>&times;</span><input id="udh" inputmode="decimal" placeholder="30" aria-label="Height">
+          <select id="udu" aria-label="Unit"><option value="in">in (&quot;)</option><option value="ft">ft (&#39;)</option></select></div></div>
         <div class="field"><label for="uy">Year</label><input id="uy" inputmode="numeric" placeholder="2026"></div>
       </div>
       <div class="field"><label for="ux">Your description (optional)</label><textarea id="ux" placeholder="Leave blank and an artistic description will be written for you."></textarea></div>
@@ -183,10 +187,11 @@ $("upf").addEventListener("submit", async (e) => {
     for (const f of picked) {
       msg.textContent = `Uploading ${++n} of ${picked.length}...`;
       const id = gh.uid(), blob = await shrink(f);
+      if (($("udw").value.trim() === "") !== ($("udh").value.trim() === "")) throw new Error("Dimensions need both a width and a height.");
       const price = parseFloat($("up").value.replace(/[^0-9.]/g, "")), year = parseInt($("uy").value, 10);
       const one = picked.length === 1;
       const meta = { id, created: new Date().toISOString(), photo: `inbox/${id}.jpg`, title: one ? $("ut").value.trim() : "", description: one ? $("ux").value.trim() : "",
-        price: Number.isFinite(price) ? price : null, medium: $("um").value.trim(), dimensions: $("ud").value.trim(), year: Number.isFinite(year) ? year : null, notes: $("un").value.trim() };
+        price: Number.isFinite(price) ? price : null, medium: $("um").value.trim(), dimensions: G.dimStr(parseFloat($("udw").value), parseFloat($("udh").value), $("udu").value), year: Number.isFinite(year) ? year : null, notes: $("un").value.trim() };
       await gh.create(repo, `inbox/${id}.jpg`, blob, "Upload photo");
       await gh.create(repo, `inbox/${id}.json`, JSON.stringify(meta, null, 2), "Upload details");
     }
@@ -216,10 +221,10 @@ $("p-works").addEventListener("click", (e) => { const r = e.target.closest("[dat
 $("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.dataset.open) { editing = e.target.dataset.open; drawEditor(); } });
 
 const FIELDS = [
-  ["title", "Title", "line"], ["year", "Year", "line"], ["medium", "Medium", "line"], ["dimensions", "Dimensions", "line"],
+  ["title", "Title", "line"], ["year", "Year", "line"], ["medium", "Medium", "line"], ["dimensions", "Dimensions (width × height)", "line"],
   ["price", "Price (USD)", "line"], ["category", "Category", "line"], ["description", "Description", "area"],
 ];
-const shown = (k, v) => k === "price" ? (v ? G.money(v) : "") : (v ?? "");
+const shown = (k, v) => k === "price" ? (v ? G.money(v) : "") : k === "dimensions" ? ((G.dims(v) || {}).label || v || "") : (v ?? "");
 function drawEditor() {
   const w = worksList.find((x) => x.slug === editing);
   if (!w) { editing = null; flash = null; return drawWorks(); }
@@ -231,7 +236,7 @@ function drawEditor() {
       <div>
         <p class="hint" style="margin:0 0 18px">${ev[0].toUpperCase() + ev.slice(1)} any text to edit it. Enter saves, Esc cancels. Changes go live in a minute or two.</p>
         ${FIELDS.map(([k, label, kind]) => `<div class="fld"><div class="lbl">${label}</div>
-          <div class="val ${kind}" data-k="${k}" tabindex="0">${esc(shown(k, w[k])) || '<span class="ph">add ' + label.toLowerCase() + "</span>"}</div></div>`).join("")}
+          <div class="val ${kind}" data-k="${k}" tabindex="0">${esc(shown(k, w[k])) || '<span class="ph">add ' + label.toLowerCase().replace(/ \(.*/, "") + "</span>"}</div></div>`).join("")}
         <div class="fld"><div class="lbl">Status</div><div class="chk">
           <label><input type="checkbox" data-t="sold" ${w.sold ? "checked" : ""}> Sold</label>
           <label><input type="checkbox" data-t="featured" ${w.featured ? "checked" : ""}> Featured on home</label>
@@ -265,9 +270,32 @@ function parseVal(k, raw) {
   if (k === "title" && !t) return undefined;      // a work must keep a title
   return t;
 }
+function startDims(el, w) {
+  if (el.dataset.editing) return; el.dataset.editing = "1";
+  const d = G.dims(w.dimensions);
+  el.innerHTML = `<div class="dimed"><input class="inl" id="dw" inputmode="decimal" aria-label="Width" placeholder="width" value="${d ? d.a : ""}"><span>&times;</span>
+    <input class="inl" id="dh" inputmode="decimal" aria-label="Height" placeholder="height" value="${d ? d.b : ""}">
+    <select class="inl" id="du" aria-label="Unit"><option value="in">in (&quot;)</option><option value="ft" ${d && d.unit === "ft" ? "selected" : ""}>ft (&#39;)</option></select>
+    <button class="btn small" id="dok" type="button">Save</button><button class="btn ghost small" id="dno" type="button">Cancel</button></div>`;
+  $("dw").focus(); $("dw").select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return; done = true; delete el.dataset.editing;
+    if (save) {
+      const a = parseFloat($("dw").value), b = parseFloat($("dh").value), blank = !$("dw").value.trim() && !$("dh").value.trim();
+      if (blank) { if (w.dimensions) { if (await saveWork(editing, { dimensions: "" }, $("edmsg"))) w.dimensions = ""; } }
+      else if (!(a > 0 && b > 0)) flash = { err: true, text: "Dimensions need two numbers: a width and a height." };
+      else { const v = G.dimStr(a, b, $("du").value); if (v !== w.dimensions && await saveWork(editing, { dimensions: v }, $("edmsg"))) w.dimensions = v; }
+    }
+    drawEditor();
+  };
+  $("dok").onclick = () => finish(true); $("dno").onclick = () => finish(false);
+  el.addEventListener("keydown", (e) => { if (e.key === "Escape") finish(false); else if (e.key === "Enter") { e.preventDefault(); finish(true); } });
+}
 function startEdit(el) {
   if (el.dataset.editing) return;
   const k = el.dataset.k, w = worksList.find((x) => x.slug === editing);
+  if (k === "dimensions") return startDims(el, w);
   const area = el.classList.contains("area"), cur = w[k] == null ? "" : String(w[k]);
   el.dataset.editing = "1";
   const input = document.createElement(area ? "textarea" : "input");

@@ -13,7 +13,7 @@ The queue is files in this repo, written by the admin page: `inbox/<id>.jpg` + `
 2. Read `data/artworks.json`, `data/site.json` and `data/activity.json` so you know the existing voice and fields.
 
 ## New artwork (each pending submission)
-a. Look at `inbox/<id>.jpg` and read `inbox/<id>.json` (her `title`, `description`, `price`, `medium`, `dimensions`, `year`, `notes`; empty = blank).
+a. Look at `inbox/<id>.jpg` and read `inbox/<id>.json` (her `title`, `description`, `price`, `medium`, `dimensions`, `year`, `notes`; empty = blank; dimensions look like `24" x 30"`, width x height, copy them through exactly).
 b. Decide a crop. Remove table, wall, easel, frame edges, shadows and background around the piece so only the artwork remains, keeping all the painted surface. Also straighten it if it was shot at an angle (`--rotate`). If the photo is already clean, keep the whole thing. Run `python3 scripts/process-image.py inbox/<id>.jpg <slug> --enhance --box x0,y0,x1,y1` (`--enhance` evens out uneven lighting and white balance; keep it on unless the result looks washed out or harsh), then LOOK at `images/<slug>.jpg` and re-crop if you cut into the artwork or left background.
 c. `slug` is lowercase-hyphenated from the title and unique among existing slugs.
 d. Add an entry to `data/artworks.json` with: `slug`, `title`, `year`, `medium`, `dimensions`, `price` (number or null), `sold` false, `featured` false, `category` ("Paintings", "Works on paper", etc., reusing existing categories), `order` (put new work first: give it a number lower than every existing order, e.g. min − 1), `description`, `image` ("images/<slug>.jpg"), `thumb` ("images/<slug>-thumb.jpg").

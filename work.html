@@ -27,7 +27,7 @@
   if (i < 0) { d.innerHTML = "<p class=empty>Work not found. <a href=works.html><u>Back to works</u></a></p>"; return; }
   const w = works[i], prev = works[i - 1], next = works[i + 1];
   document.title = w.title + " | " + site.name;
-  const meta = [w.year, w.medium, w.dimensions].filter(Boolean).map(G.esc).join("<br>");
+  const meta = [w.year, w.medium, (G.dims(w.dimensions) || {}).label || w.dimensions].filter(Boolean).map(G.esc).join("<br>");
   d.innerHTML = `
     <div class="detail">
       <div class="pic"><img src="${G.esc(w.image)}" alt="${G.esc(w.title)}"></div>

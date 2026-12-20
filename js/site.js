@@ -3,7 +3,19 @@
   const page = document.body.dataset.page || "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const money = (n) => (n == null || n === "" ? "" : "$" + Number(n).toLocaleString("en-US"));
-  window.G = { esc, money };
+  // dimensions are stored as one string, width x height: 24" x 30" (inches) or 2' x 3' (feet). Older "24 x 30 in" / cm still parse.
+  const num = (n) => String(+(+n).toFixed(2));
+  function dims(str) {
+    const m = /(\d+(?:\.\d+)?)\s*(["'\u2033\u2032]|in|ft|cm)?\s*(?:x|\u00d7|by)\s*(\d+(?:\.\d+)?)\s*(["'\u2033\u2032]|in(?:ches)?|ft|feet|cm)?/i.exec(str || "");
+    if (!m) return null;
+    const u = (m[4] || m[2] || "in").toLowerCase(), a = +m[1], b = +m[3];
+    const unit = /^(ft|feet|'|\u2032)$/.test(u) ? "ft" : u === "cm" ? "cm" : "in";
+    const k = unit === "ft" ? 12 : unit === "cm" ? 1 / 2.54 : 1;
+    const label = unit === "ft" ? `${num(a)}' \u00d7 ${num(b)}'` : unit === "cm" ? `${num(a)} \u00d7 ${num(b)} cm` : `${num(a)}" \u00d7 ${num(b)}"`;
+    return { w: a * k, h: b * k, label, unit, a, b };
+  }
+  const dimStr = (a, b, unit) => (a > 0 && b > 0 ? (unit === "ft" ? `${num(a)}' x ${num(b)}'` : `${num(a)}" x ${num(b)}"`) : "");
+  window.G = { esc, money, dims, dimStr };
 
   const base = document.documentElement.dataset.base || ""; // "" at site root
   const get = (p) => fetch(base + p + "?v=" + Date.now()).then((r) => r.json());

@@ -9,16 +9,10 @@
   const CHAIR_W = 30, CHAIR_H = 30.7; // inches (photo is 700 x 717)
   const lastColor = () => localStorage.getItem("gallery-wall") || COLORS[0][1];
 
-  // parse "24 x 30 in" / "24 × 30" / "60 x 90 cm" -> [w, h] in inches
+  // width x height in inches from the work's dimensions string; falls back to ~28in on the long side
   function sizeIn(w, img) {
-    const m = /(\d+(?:\.\d+)?)\s*(?:x|×|by)\s*(\d+(?:\.\d+)?)/i.exec(w.dimensions || "");
-    if (m) {
-      let a = +m[1], b = +m[2];
-      if (/cm/i.test(w.dimensions)) { a /= 2.54; b /= 2.54; }
-      // dimensions are usually written height x width or width x height: match the photo's orientation
-      const portrait = img.naturalHeight >= img.naturalWidth;
-      return { w: portrait ? Math.min(a, b) : Math.max(a, b), h: portrait ? Math.max(a, b) : Math.min(a, b), known: true };
-    }
+    const d = G.dims(w.dimensions);
+    if (d) return { w: d.w, h: d.h, known: true, label: d.label };
     const r = img.naturalWidth / img.naturalHeight, long = 28;
     return r >= 1 ? { w: long, h: long / r, known: false } : { w: long * r, h: long, known: false };
   }
@@ -38,7 +32,7 @@
 .wall-chair { position: absolute; }
 .wall-chair img { display: block; width: 100%; height: auto; position: relative; }
 .wall-shadow { position: absolute; left: 4%; right: -2%; bottom: -3%; height: 9%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0,0,0,.38), transparent 70%); filter: blur(3px); }
-.wall-art { position: absolute; display: block; box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 14px 26px -10px rgba(0,0,0,.45); outline: 1px solid rgba(0,0,0,.08); background: #fff; }
+.wall-art { position: absolute; display: block; object-fit: cover; box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 14px 26px -10px rgba(0,0,0,.45); outline: 1px solid rgba(0,0,0,.08); background: #fff; }
 .wall-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .wall-sw { display: flex; flex-wrap: wrap; gap: 8px; }
 .wall-sw button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); cursor: pointer; padding: 0; }
@@ -94,14 +88,13 @@
     function layout() {
       if (!size) return;
       const W = stage.clientWidth, H = stage.clientHeight;
-      const ppi = (FLOOR_Y * H) / VIEW_IN;               // pixels per inch
       const floorY = FLOOR_Y * H;
-      let pw = size.w, ph = size.h;
-      const fit = Math.min(1, (W * 0.62) / (pw * ppi), 30 / ph);   // never wider than 62% of the view or taller than 30in
-      pw *= fit; ph *= fit;
-      const chairTop = CHAIR_H + 7;                      // keep the art at least 8in above the chair back
+      const pw = size.w, ph = size.h;
+      const chairTop = CHAIR_H + 7;                      // keep the art at least 7in above the chair back
       const centre = Math.max(53, chairTop + ph / 2);    // hung at about eye level (53in to the centre)
-      const topIn = Math.min(centre + ph / 2, VIEW_IN - 2);
+      const topIn = centre + ph / 2;
+      // true scale: zoom the whole room out when the painting is big, so it is never shrunk relative to the chair
+      const ppi = Math.min((FLOOR_Y * H) / Math.max(VIEW_IN, topIn + 3), (W * 0.84) / pw);
       const cx = W / 2;
       Object.assign(art.style, { width: pw * ppi + "px", height: ph * ppi + "px", left: cx - (pw * ppi) / 2 + "px", top: floorY - topIn * ppi + "px" });
       Object.assign(ch.style, { width: CHAIR_W * ppi + "px", left: W * 0.27 - (CHAIR_W * ppi) / 2 + "px", top: floorY - CHAIR_H * ppi + H * 0.035 + "px" });
@@ -112,7 +105,7 @@
     const ready = () => {
       size = sizeIn(w, art);
       bg.querySelector("#wn").textContent = size.known
-        ? `Shown to scale: ${w.dimensions}.`
+        ? `Shown to scale: ${size.label || w.dimensions}.`
         : "Size not listed, so it is shown about 28 in on its long side. Ask about the actual size.";
       layout();
     };
