@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="contact" data-title="Contact">
+<div id="hdr"></div>
+<main class="wrap">
+<h1 class="page-title">Contact</h1>
+<p id="intro" style="color:#666;margin:0"></p>
+<form class="contact" id="f" novalidate>
+  <div class="field"><label for="n">Name</label><input id="n" name="name" autocomplete="name" required></div>
+  <div class="field"><label for="e">Email</label><input id="e" name="email" type="email" autocomplete="email" required></div>
+  <div class="field" id="artrow" hidden><label>Regarding</label><div id="art"></div></div>
+  <div class="field"><label for="b">Message</label><textarea id="b" name="body" required></textarea></div>
+  <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button class="btn" id="go" type="submit">Send</button>
+  <p class="msg" id="msg" role="status"></p>
+</form>
+</main>
+<div id="ftr"></div>
+<script src="js/site.js"></script>
+<script>
+(async () => {
+  const { site, works } = await G.load();
+  G.chrome(site);
+  const slug = new URLSearchParams(location.search).get("w");
+  const w = works.find((x) => x.slug === slug);
+  if (w) { document.getElementById("artrow").hidden = false; document.getElementById("art").textContent = w.title; document.getElementById("b").value = "Hello, I am interested in \u201c" + w.title + "\u201d."; }
+  document.getElementById("intro").innerHTML = site.email ? `Or write directly: <a href="mailto:${G.esc(site.email)}"><u>${G.esc(site.email)}</u></a>` : "";
+  const f = document.getElementById("f"), msg = document.getElementById("msg"), go = document.getElementById("go");
+  f.addEventListener("submit", async (ev) => {
+    ev.preventDefault(); msg.className = "msg"; msg.textContent = "";
+    const d = Object.fromEntries(new FormData(f));
+    if (d.website) return; // honeypot
+    if (!d.name.trim() || !/^\S+@\S+\.\S+$/.test(d.email) || !d.body.trim()) { msg.className = "msg err"; msg.textContent = "Please fill in your name, a valid email and a message."; return; }
+    const mail = () => { location.href = "mailto:" + (site.email || "") + "?subject=" + encodeURIComponent("Enquiry" + (w ? ": " + w.title : "")) + "&body=" + encodeURIComponent(d.body + "\n\n" + d.name); };
+    if (!site.contactForm) { mail(); return; }
+    go.disabled = true;
+    try {
+      const r = await fetch(site.contactForm, { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ name: d.name.trim(), email: d.email.trim(), message: d.body.trim(), artwork: w ? w.title : "" }) });
+      if (!r.ok) throw new Error();
+      f.reset(); msg.textContent = "Thank you. Your message has been sent.";
+    } catch { msg.className = "msg err"; msg.textContent = "Sorry, that did not send. Please try again or email directly."; }
+    go.disabled = false;
+  });
+})();
+</script>
+</body>
+</html>

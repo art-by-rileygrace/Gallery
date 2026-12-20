@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en" data-base="../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin</title>
+<link rel="stylesheet" href="../css/style.css">
+<style>
+  .tabs { display: flex; gap: 26px; margin: 28px 0 0; border-bottom: 1px solid var(--line); }
+  .tabs button { background: none; border: 0; padding: 0 0 10px; cursor: pointer; font: 300 13px "Barlow Condensed", sans-serif; letter-spacing: .24em; text-transform: uppercase; color: #888; border-bottom: 1px solid transparent; margin-bottom: -1px; }
+  .tabs button.on { color: #000; border-bottom-color: #000; }
+  .tabs .dot { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; background: #111; color: #fff; border-radius: 9px; font-size: 11px; letter-spacing: 0; text-align: center; }
+  .panel { padding: 32px 0 0; max-width: 760px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .drop { border: 1px dashed #aaa; padding: 36px 20px; text-align: center; cursor: pointer; color: #666; margin-bottom: 26px; }
+  .drop.over { border-color: #000; background: #fafafa; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 24px; }
+  .thumbs img { width: 84px; height: 84px; object-fit: cover; background: #eee; }
+  .hint { color: var(--mute); font-size: 14px; margin: 4px 0 0; }
+  .item { display: flex; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
+  .item img { width: 72px; height: 72px; object-fit: cover; background: #eee; flex: none; }
+  .item .b { flex: 1; min-width: 0; }
+  .item .b small { color: var(--mute); display: block; }
+  .pill { font: 300 11px "Barlow Condensed", sans-serif; letter-spacing: .2em; text-transform: uppercase; border: 1px solid #ccc; padding: 1px 8px; color: #666; margin-left: 8px; }
+  .pill.pending, .pill.open { border-color: #c9a227; color: #8a6d00; }
+  .pill.done { border-color: #5a8f5a; color: #3b6b3b; }
+  .pill.blocked { border-color: #b23a3a; color: #b23a3a; }
+  .topbar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 40px; }
+  .note { white-space: pre-wrap; font-size: 14px; color: #555; margin-top: 4px; }
+</style>
+</head>
+<body data-page="admin">
+<div id="hdr"></div>
+<main class="wrap">
+
+<section id="setup" hidden>
+  <h1 class="page-title">Admin</h1>
+  <p class="desc">The admin is not connected yet. Set <code>repo</code> in <code>data/site.json</code> and create <code>data/login.json</code> (see README).</p>
+</section>
+
+<section id="login" hidden>
+  <h1 class="page-title">Admin</h1>
+  <form class="contact" id="loginf">
+    <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit">Log in</button>
+    <p class="msg err" id="lmsg"></p>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <div class="topbar"><h1 class="page-title" style="margin:0">Admin</h1><button class="btn ghost small" id="out">Log out</button></div>
+  <div class="tabs" id="tabs">
+    <button data-t="upload" class="on">Add art</button>
+    <button data-t="works">Works</button>
+    <button data-t="changes">Edit site</button>
+    <button data-t="activity">Activity</button>
+  </div>
+
+  <div class="panel" id="p-upload">
+    <p class="hint" style="margin:0 0 24px">Drop in photos of your art. Add whatever you know: anything left blank, the morning run will fill in. It crops each photo, writes a description if you leave one out, and puts the piece on the website.</p>
+    <div class="drop" id="drop">Click or drop photos here<input type="file" id="files" accept="image/*" multiple hidden></div>
+    <div class="thumbs" id="thumbs"></div>
+    <form id="upf">
+      <div class="row2">
+        <div class="field"><label for="ut">Name (optional)</label><input id="ut" placeholder="Leave blank for a suggested title"></div>
+        <div class="field"><label for="up">Price in USD (optional)</label><input id="up" inputmode="decimal" placeholder="e.g. 1200"></div>
+        <div class="field"><label for="um">Medium</label><input id="um" placeholder="Oil on canvas"></div>
+        <div class="field"><label for="ud">Dimensions</label><input id="ud" placeholder="24 x 30 in"></div>
+        <div class="field"><label for="uy">Year</label><input id="uy" inputmode="numeric" placeholder="2026"></div>
+      </div>
+      <div class="field"><label for="ux">Your description (optional)</label><textarea id="ux" placeholder="Leave blank and an artistic description will be written for you."></textarea></div>
+      <div class="field"><label for="un">Notes for the morning run (optional)</label><textarea id="un" style="min-height:70px" placeholder="e.g. crop out the table, this is the first of a series, put it on the homepage"></textarea></div>
+      <button class="btn" id="upgo" type="submit" disabled>Upload</button>
+      <p class="msg" id="upmsg"></p>
+    </form>
+  </div>
+
+  <div class="panel" id="p-works" hidden></div>
+
+  <div class="panel" id="p-changes" hidden>
+    <p class="hint" style="margin:0 0 20px">Ask for any change to the site: wording, layout, a price, marking a piece sold, a new about text. The morning run makes it.
+      Even easier: browse the site while logged in and use <b>Pinpoint a change</b> (bottom right) to draw a box around the exact spot.</p>
+    <form id="chf">
+      <div class="field"><label for="cr">What should change?</label><textarea id="cr" required></textarea></div>
+      <button class="btn" type="submit">Request change</button>
+      <p class="msg" id="chmsg"></p>
+    </form>
+    <div id="chlist" style="margin-top:40px"></div>
+  </div>
+
+  <div class="panel" id="p-activity" hidden></div>
+</section>
+
+</main>
+<div id="ftr"></div>
+<script src="../js/site.js"></script>
+<script type="module">
+import * as gh from "../js/gh.js";
+const $ = (id) => document.getElementById(id);
+const esc = G.esc;
+const { site } = await G.load();
+G.chrome(site);
+const repo = site.repo;
+if (!repo) { $("setup").hidden = false; await new Promise(() => {}); }
+const when = (t) => new Date(t).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+
+function route() {
+  const on = !!gh.token();
+  $("login").hidden = on; $("app").hidden = !on;
+  if (on) refresh();
+}
+$("loginf").addEventListener("submit", async (e) => {
+  e.preventDefault(); $("lmsg").textContent = "";
+  try { await gh.login($("lp").value, "../"); await gh.list(repo, "inbox"); route(); }
+  catch (err) { gh.logout(); $("lmsg").textContent = err.message; }
+});
+$("out").onclick = () => { gh.logout(); route(); };
+
+$("tabs").addEventListener("click", (e) => {
+  const t = e.target.closest("button")?.dataset.t; if (!t) return;
+  for (const b of $("tabs").querySelectorAll("button")) b.classList.toggle("on", b.dataset.t === t);
+  for (const n of ["upload", "works", "changes", "activity"]) $("p-" + n).hidden = n !== t;
+});
+
+// ---- upload ----
+let picked = [];
+const drop = $("drop");
+drop.onclick = () => $("files").click();
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); setFiles(e.dataTransfer.files); };
+$("files").onchange = (e) => setFiles(e.target.files);
+function setFiles(list) {
+  picked = [...list].filter((f) => f.type.startsWith("image/"));
+  $("thumbs").innerHTML = picked.map((f) => `<img src="${URL.createObjectURL(f)}" alt="">`).join("");
+  $("upgo").disabled = !picked.length;
+  $("upgo").textContent = picked.length > 1 ? `Upload ${picked.length} photos` : "Upload";
+}
+// phone photos are huge: shrink to 2800px JPEG first (the run still crops from a high-res original)
+async function shrink(file) {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const s = Math.min(1, 2800 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+}
+$("upf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const msg = $("upmsg"); msg.className = "msg"; $("upgo").disabled = true;
+  try {
+    let n = 0;
+    for (const f of picked) {
+      msg.textContent = `Uploading ${++n} of ${picked.length}...`;
+      const id = gh.uid(), blob = await shrink(f);
+      const price = parseFloat($("up").value.replace(/[^0-9.]/g, "")), year = parseInt($("uy").value, 10);
+      const one = picked.length === 1;
+      const meta = { id, created: new Date().toISOString(), photo: `inbox/${id}.jpg`, title: one ? $("ut").value.trim() : "", description: one ? $("ux").value.trim() : "",
+        price: Number.isFinite(price) ? price : null, medium: $("um").value.trim(), dimensions: $("ud").value.trim(), year: Number.isFinite(year) ? year : null, notes: $("un").value.trim() };
+      await gh.create(repo, `inbox/${id}.jpg`, blob, "Upload photo");
+      await gh.create(repo, `inbox/${id}.json`, JSON.stringify(meta, null, 2), "Upload details");
+    }
+    msg.textContent = `Done. ${picked.length > 1 ? "They'll" : "It'll"} appear on the site after tomorrow morning's run.`;
+    $("upf").reset(); setFiles([]); refresh();
+  } catch (err) { msg.className = "msg err"; msg.textContent = "Upload failed: " + err.message; $("upgo").disabled = false; }
+});
+
+// ---- works ----
+async function drawWorks() {
+  const [files, works] = await Promise.all([gh.list(repo, "inbox"), fetch("../data/artworks.json?v=" + Date.now()).then((r) => r.json())]);
+  const pend = files.filter((f) => f.name.endsWith(".jpg"));
+  $("p-works").innerHTML =
+    (pend.length ? `<div class="sec-title" style="margin-top:0">Waiting for the morning run (${pend.length})</div>` + pend.map((f) => `
+      <div class="item"><img src="${esc(f.download_url)}" alt=""><div class="b"><b>New photo</b><span class="pill pending">pending</span></div></div>`).join("") : "") +
+    `<div class="sec-title" ${pend.length ? "" : 'style="margin-top:0"'}>On the website (${works.length})</div>` +
+    (works.map((w) => `
+      <div class="item"><img src="../${esc(w.thumb || w.image)}" alt="">
+        <div class="b"><b>${esc(w.title)}</b>${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
+        <small>${esc([w.medium, w.year, w.price ? G.money(w.price) : ""].filter(Boolean).join(" \u00b7 "))}</small>
+        <button class="btn ghost small" style="margin-top:8px" data-edit="${esc(w.slug)}" data-title="${esc(w.title)}">Request an edit</button></div></div>`).join("") || '<p class="empty">Nothing here yet.</p>');
+}
+$("p-works").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-edit]"); if (!b) return;
+  const what = prompt(`What should change about "${b.dataset.title}"? (e.g. new price, mark sold, rename, new description, remove)`);
+  if (!what || !what.trim()) return;
+  try { await file(what.trim(), `[Artwork]\nslug: ${b.dataset.edit}\ntitle: ${b.dataset.title}\nfile: data/artworks.json`); alert("Saved. It will be done in the morning run."); refresh(); }
+  catch (err) { alert("That did not save: " + err.message); }
+});
+
+// ---- change requests ----
+const file = (request, pinned) => { const id = gh.uid(); return gh.create(repo, `queue/${id}.json`, JSON.stringify({ id, created: new Date().toISOString(), request, pinned: pinned || null }, null, 2), "Change request"); };
+$("chf").addEventListener("submit", async (e) => {
+  e.preventDefault(); const m = $("chmsg"); m.className = "msg";
+  try { await file($("cr").value.trim()); $("cr").value = ""; m.textContent = "Saved. It will be done in the morning run."; refresh(); }
+  catch (err) { m.className = "msg err"; m.textContent = err.message; }
+});
+async function drawChanges() {
+  const q = (await gh.list(repo, "queue")).filter((f) => f.name.endsWith(".json"));
+  const items = await Promise.all(q.map((f) => gh.readJson(repo, f.path).catch(() => null)));
+  $("chlist").innerHTML = items.filter(Boolean).map((c) => `<div class="item"><div class="b"><span class="pill pending" style="margin:0 8px 0 0">waiting</span>${esc(c.request)}
+    <small>${when(c.created)}${c.pinned ? " \u00b7 pinpointed" : ""}</small></div></div>`).join("") || '<p class="empty">Nothing waiting. Past requests are under Activity.</p>';
+}
+
+// ---- activity (written by the morning run) ----
+async function drawActivity() {
+  const a = await fetch("../data/activity.json?v=" + Date.now()).then((r) => r.json()).catch(() => []);
+  $("p-activity").innerHTML = a.slice().reverse().slice(0, 80).map((x) => `<div class="item"><div class="b"><span class="pill ${x.status === "blocked" ? "blocked" : "done"}" style="margin:0 8px 0 0">${esc(x.status)}</span>${esc(x.summary)}
+    <small>${when(x.date)}</small>${x.note ? `<div class="note">${esc(x.note)}</div>` : ""}</div></div>`).join("") || '<p class="empty">Nothing yet. After a morning run, what it did shows up here.</p>';
+}
+function refresh() { drawWorks().catch(console.warn); drawChanges().catch(console.warn); drawActivity(); }
+route();
+</script>
+</body>
+</html>

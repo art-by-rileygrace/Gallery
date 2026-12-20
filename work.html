@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="works" data-title="Work">
+<div id="hdr"></div>
+<main class="wrap">
+<div id="d"></div>
+</main>
+<div id="ftr"></div>
+<script src="js/site.js"></script>
+<script>
+(async () => {
+  const { site, works } = await G.load();
+  G.chrome(site);
+  const slug = new URLSearchParams(location.search).get("w");
+  const i = works.findIndex((w) => w.slug === slug);
+  const d = document.getElementById("d");
+  if (i < 0) { d.innerHTML = "<p class=empty>Work not found. <a href=works.html><u>Back to works</u></a></p>"; return; }
+  const w = works[i], prev = works[i - 1], next = works[i + 1];
+  document.title = w.title + " | " + site.name;
+  const meta = [w.year, w.medium, w.dimensions].filter(Boolean).map(G.esc).join("<br>");
+  d.innerHTML = `
+    <div class="detail">
+      <div class="pic"><img src="${G.esc(w.image)}" alt="${G.esc(w.title)}"></div>
+      <div>
+        <h1>${G.esc(w.title)}</h1>
+        <div class="meta">${meta}</div>
+        <p class="desc">${G.esc(w.description || "")}</p>
+        <div class="price">${w.sold ? "<span class=sold>Sold</span>" : (w.price ? G.esc(G.money(w.price)) : "Price on request")}</div>
+        ${w.sold ? "" : `<a class="btn" href="contact.html?w=${encodeURIComponent(w.slug)}">Enquire</a>`}
+      </div>
+    </div>
+    <div class="pager">
+      ${prev ? `<a href="work.html?w=${encodeURIComponent(prev.slug)}">&larr; ${G.esc(prev.title)}</a>` : "<span></span>"}
+      <a href="works.html">All works</a>
+      ${next ? `<a href="work.html?w=${encodeURIComponent(next.slug)}">${G.esc(next.title)} &rarr;</a>` : "<span></span>"}
+    </div>`;
+})();
+</script>
+</body>
+</html>

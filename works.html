@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body data-page="works" data-title="Works">
+<div id="hdr"></div>
+<main class="wrap">
+<h1 class="page-title">Works</h1>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid" style="margin-top:28px"></div>
+</main>
+<div id="ftr"></div>
+<script src="js/site.js"></script>
+<script>
+(async () => {
+  const { site, works } = await G.load();
+  G.chrome(site);
+  const cats = [...new Set(works.map((w) => w.category).filter(Boolean))];
+  let cur = new URLSearchParams(location.search).get("c") || "All";
+  const draw = () => {
+    document.getElementById("filters").innerHTML = cats.length ? ["All", ...cats].map((c) => `<button class="${c === cur ? "on" : ""}" data-c="${G.esc(c)}">${G.esc(c)}</button>`).join("") : "";
+    const list = cur === "All" ? works : works.filter((w) => w.category === cur);
+    document.getElementById("grid").innerHTML = list.map(G.card).join("") || "<p class=empty>No works yet.</p>";
+  };
+  document.getElementById("filters").addEventListener("click", (e) => { if (e.target.dataset.c) { cur = e.target.dataset.c; draw(); } });
+  draw();
+})();
+</script>
+</body>
+</html>
