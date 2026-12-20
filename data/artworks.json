@@ -1,5 +1,20 @@
 [
   {
+    "slug": "drifting-blossoms",
+    "title": "Drifting Blossoms",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "",
+    "price": null,
+    "sold": false,
+    "featured": false,
+    "category": "Paintings",
+    "order": -2,
+    "description": "Pale, creamy forms gather in the upper right and along the lower edge, afloat on a ground that deepens from violet haze to midnight blue. Scattered discs of vermilion, ochre and green punctuate the field, and the eye travels diagonally between the two clusters of cream.",
+    "image": "images/drifting-blossoms.jpg",
+    "thumb": "images/drifting-blossoms-thumb.jpg"
+  },
+  {
     "slug": "agapanthus-coast",
     "title": "Agapanthus Coast",
     "year": 2026,
