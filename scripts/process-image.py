@@ -8,11 +8,18 @@ from PIL import Image, ImageOps
 p = argparse.ArgumentParser()
 p.add_argument("src"); p.add_argument("slug")
 p.add_argument("--box"); p.add_argument("--rotate", type=float, default=0)
+p.add_argument("--quad", help="perspective crop: 8 pixel coords TLx,TLy,TRx,TRy,BRx,BRy,BLx,BLy of the painted area (use for tilted or hand-held photos)")
 p.add_argument("--enhance", action="store_true", help="even out lighting: neutral white balance, gentle contrast")
 a = p.parse_args()
 root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "images")
 im = ImageOps.exif_transpose(Image.open(a.src)).convert("RGB")
 if a.rotate: im = im.rotate(-a.rotate, expand=True, resample=Image.BICUBIC, fillcolor=(255, 255, 255))
+if a.quad:
+    import math
+    v = [float(t) for t in a.quad.split(",")]; (tlx, tly, trx, try_, brx, bry, blx, bly) = v
+    w = round((math.dist((tlx, tly), (trx, try_)) + math.dist((blx, bly), (brx, bry))) / 2)
+    h = round((math.dist((tlx, tly), (blx, bly)) + math.dist((trx, try_), (brx, bry))) / 2)
+    im = im.transform((w, h), Image.QUAD, (tlx, tly, blx, bly, brx, bry, trx, try_), resample=Image.BICUBIC)
 if a.box:
     x0, y0, x1, y1 = [float(v) for v in a.box.split(",")]
     if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1): sys.exit("box must be fractions with x0<x1, y0<y1 inside 0-1")
