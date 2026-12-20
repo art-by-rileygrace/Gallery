@@ -19,7 +19,7 @@ Preview locally: `python3 -m http.server 8080` here, open http://localhost:8080.
 
 ## Setup (one time)
 
-1. **Repo + Pages.** Create a GitHub repo (public: Pages is free for public repos), push this folder, Settings > Pages > Deploy from branch `main`, `/ (root)`. Set `"repo": "owner/name"` and her name/email/about in `data/site.json`.
+1. **Repo + Pages.** Create a GitHub repo (public: Pages is free for public repos), push this folder, Settings > Pages > Source: **GitHub Actions** (the workflow in `.github/workflows/deploy.yml` publishes the site on every push to `main`, stamps every CSS/JS URL with the commit id so browsers never show stale files, and leaves `inbox/`, `queue/`, `scripts/` and `docs/` out of the published site). Set `"repo": "owner/name"` and her name/email/about in `data/site.json`.
 2. **Admin token.** GitHub > Settings > Developer settings > Fine-grained tokens > new: only this repository, permission **Contents: Read and write**, no expiry (or a year). Then lock it under a password she picks (12+ characters, it is the only thing protecting the site):
    `GITHUB_TOKEN=github_pat_... node scripts/make-login.mjs "her password"`. Commit `data/login.json`.
 3. **Contact form (optional).** Make a free Formspree form pointed at her email and put its URL in `contactForm` in `data/site.json`. Without it the form opens her email app instead.
