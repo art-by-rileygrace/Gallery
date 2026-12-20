@@ -1,5 +1,20 @@
 [
   {
+    "slug": "agapanthus-coast",
+    "title": "Agapanthus Coast",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "",
+    "price": null,
+    "sold": false,
+    "featured": true,
+    "category": "Paintings",
+    "order": -1,
+    "description": "Blue agapanthus crowd the foreground of a sunlit headland, their rounded blooms echoing the water far below. A green promontory slides toward the open sea under a sky of long, streaked cloud.",
+    "image": "images/agapanthus-coast.jpg",
+    "thumb": "images/agapanthus-coast-thumb.jpg"
+  },
+  {
     "slug": "stacked-books",
     "title": "Stacked Books",
     "year": 2026,
