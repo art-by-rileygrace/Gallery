@@ -16,6 +16,7 @@
 </main>
 <div id="ftr"></div>
 <script src="js/site.js"></script>
+<script src="js/wall.js"></script>
 <script>
 (async () => {
   const { site, works } = await G.load();
@@ -35,7 +36,7 @@
         <div class="meta">${meta}</div>
         <p class="desc">${G.esc(w.description || "")}</p>
         <div class="price">${w.sold ? "<span class=sold>Sold</span>" : (w.price ? G.esc(G.money(w.price)) : "Price on request")}</div>
-        ${w.sold ? "" : `<a class="btn" href="contact.html?w=${encodeURIComponent(w.slug)}">Enquire</a>`}
+        <div class="btns">${w.sold ? "" : `<a class="btn" href="contact.html?w=${encodeURIComponent(w.slug)}">Enquire</a>`}<button type="button" class="btn ghost" id="wallbtn">See on a wall</button></div>
       </div>
     </div>
     <div class="pager">
@@ -43,6 +44,7 @@
       <a href="works.html">All works</a>
       ${next ? `<a href="work.html?w=${encodeURIComponent(next.slug)}">${G.esc(next.title)} &rarr;</a>` : "<span></span>"}
     </div>`;
+  document.getElementById("wallbtn").onclick = () => G.wall(w);
 })();
 </script>
 </body>
