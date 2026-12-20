@@ -36,7 +36,34 @@
     <path d="M44 214 Q150 232 256 214" stroke="rgba(0,0,0,.12)" stroke-width="2" fill="none"/>
   </svg>`;
 
+  const STYLE = `
+.wall-modal { position: fixed; inset: 0; z-index: 9000; background: rgba(20,20,20,.72); display: flex; align-items: center; justify-content: center; padding: 16px; overflow: auto; }
+.wall-box { position: relative; background: #fff; width: min(1400px, 100%); padding: 14px 14px 18px; }
+.wall-x { position: absolute; right: 6px; top: 0; z-index: 3; background: none; border: 0; font-size: 32px; line-height: 1; cursor: pointer; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); padding: 6px 10px; }
+.wall-stage { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; max-height: 80vh; margin: 0 auto; background: #ddd; }
+.wall-wall { position: absolute; inset: 0 0 12% 0; transition: background .25s; }
+.wall-light { position: absolute; inset: 0 0 12% 0; background: radial-gradient(ellipse at 50% 22%, rgba(255,255,255,.22), transparent 62%), linear-gradient(90deg, rgba(0,0,0,.07), transparent 18%, transparent 82%, rgba(0,0,0,.07)); pointer-events: none; }
+.wall-base { position: absolute; left: 0; right: 0; background: rgba(255,255,255,.5); box-shadow: 0 -1px 0 rgba(0,0,0,.12), 0 2px 3px rgba(0,0,0,.18); }
+.wall-floor { position: absolute; left: 0; right: 0; bottom: 0; height: 12%; background: repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 1px, transparent 1px 11%), linear-gradient(#a98159, #8a6541); }
+.wall-chair { position: absolute; }
+.wall-chair svg { display: block; width: 100%; height: auto; }
+.wall-art { position: absolute; display: block; box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 14px 26px -10px rgba(0,0,0,.45); outline: 1px solid rgba(0,0,0,.08); background: #fff; }
+.wall-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.wall-sw { display: flex; flex-wrap: wrap; gap: 8px; }
+.wall-sw button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(0,0,0,.25); cursor: pointer; padding: 0; }
+.wall-sw button[aria-pressed="true"] { outline: 2px solid #111; outline-offset: 2px; }
+.wall-custom { display: flex; align-items: center; gap: 8px; }
+.wall-custom input { width: 38px; height: 30px; padding: 0; border: 1px solid #bbb; background: none; cursor: pointer; }
+.wall-note { margin: 10px 0 0; font-size: 13px; color: var(--mute); }
+@media (max-width: 800px) { .wall-stage { aspect-ratio: 4 / 5; max-height: 70vh; } }
+`;
+  function addStyle() {
+    if (document.getElementById("wall-css")) return;
+    const s = document.createElement("style"); s.id = "wall-css"; s.textContent = STYLE; document.head.appendChild(s);
+  }
+
   function open(w) {
+    addStyle();
     const bg = document.createElement("div");
     bg.className = "wall-modal";
     bg.innerHTML = `

@@ -1,6 +1,6 @@
 // Pinpoint editing. Loaded on every public page only when the admin is logged in (see site.js).
 // Draw a box over any part of the page, describe the change, and it is filed for the morning run.
-import * as gh from "./gh.js";
+import * as gh from "./gh.js?v=20261220b";
 const base = document.documentElement.dataset.base || "";
 const site = await fetch(base + "data/site.json").then((r) => r.json());
 if (gh.token() && site.repo) init();

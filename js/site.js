@@ -41,7 +41,7 @@
     // If the admin is logged in on this browser, load pinpoint editing.
     if (localStorage.getItem("gallery-token") && !location.pathname.includes("/admin/")) {
       const el = document.createElement("script");
-      el.type = "module"; el.src = base + "js/pinpoint.js";
+      el.type = "module"; el.src = base + "js/pinpoint.js?v=20261220b";
       document.body.appendChild(el);
     }
   };
