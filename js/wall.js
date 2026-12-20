@@ -6,7 +6,7 @@
   ];
   const FLOOR_Y = 0.88;      // floor line as a fraction of stage height
   const VIEW_IN = 68;        // inches of wall visible between the floor line and the top of the stage
-  const CHAIR_W = 31, CHAIR_H = 28.5; // inches (photo is 700 x 643)
+  const CHAIR_W = 30, CHAIR_H = 30.7; // inches (photo is 700 x 717)
   const lastColor = () => localStorage.getItem("gallery-wall") || COLORS[0][1];
 
   // parse "24 x 30 in" / "24 × 30" / "60 x 90 cm" -> [w, h] in inches
@@ -23,7 +23,7 @@
     return r >= 1 ? { w: long, h: long / r, known: false } : { w: long * r, h: long, known: false };
   }
 
-  const CHAIR_SRC = (document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/js\/wall\.js.*$/, "") : "") + "images/chair.png";
+  const CHAIR_SRC = (document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/js\/wall\.js.*$/, "") : "") + "images/chair-tub.png";
   const chair = `<span class="wall-shadow"></span><img src="${CHAIR_SRC}" alt="" draggable="false">`;
 
   const STYLE = `
