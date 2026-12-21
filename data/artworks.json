@@ -12,8 +12,7 @@
     "order": -1,
     "description": "Blue agapanthus crowd the foreground of a sunlit headland, their rounded blooms echoing the water far below. A green promontory slides toward the open sea under a sky of long, streaked cloud.",
     "image": "images/agapanthus-coast.jpg",
-    "thumb": "images/agapanthus-coast-thumb.jpg",
-    "hero": true
+    "thumb": "images/agapanthus-coast-thumb.jpg"
   },
   {
     "slug": "stacked-books",
@@ -28,7 +27,8 @@
     "order": 0,
     "description": "A tilted stack of well-worn volumes, a red ribbon bookmark spilling down their spines. Thick, buttery strokes build the pale pages against a deep chocolate ground, while flashes of green, rose and blue mark the covers below.",
     "image": "images/stacked-books.jpg",
-    "thumb": "images/stacked-books-thumb.jpg"
+    "thumb": "images/stacked-books-thumb.jpg",
+    "hero": true
   },
   {
     "slug": "irises",
