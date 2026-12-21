@@ -27,8 +27,7 @@
     "order": 0,
     "description": "A tilted stack of well-worn volumes, a red ribbon bookmark spilling down their spines. Thick, buttery strokes build the pale pages against a deep chocolate ground, while flashes of green, rose and blue mark the covers below.",
     "image": "images/stacked-books.jpg",
-    "thumb": "images/stacked-books-thumb.jpg",
-    "hero": true
+    "thumb": "images/stacked-books-thumb.jpg"
   },
   {
     "slug": "irises",
@@ -58,7 +57,8 @@
     "order": 2,
     "description": "Cows graze along a green headland, the dark line of the sea behind them and a saturated blue sky above. One animal turns to face the viewer and holds the eye, steady and unhurried.",
     "image": "images/pasture-by-the-sea.jpg",
-    "thumb": "images/pasture-by-the-sea-thumb.jpg"
+    "thumb": "images/pasture-by-the-sea-thumb.jpg",
+    "hero": true
   },
   {
     "slug": "meeting",
