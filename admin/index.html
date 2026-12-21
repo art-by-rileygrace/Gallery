@@ -90,7 +90,7 @@
 
   <div class="panel" id="p-upload">
     <p class="hint" style="margin:0 0 24px">Drop in photos of your art. Add whatever you know: anything left blank, the morning run will fill in. It crops each photo, writes a description if you leave one out, and puts the piece on the website.</p>
-    <div class="drop" id="drop">Click or drop photos here<input type="file" id="files" accept="image/*" multiple hidden></div>
+    <div class="drop" id="drop">Click or drop photos here<small style="display:block;margin-top:6px;opacity:.75">iPhone photos work too</small><input type="file" id="files" accept="image/*,.heic,.heif" multiple hidden></div>
     <div class="thumbs" id="thumbs"></div>
     <form id="upf">
       <div class="row2">
@@ -133,6 +133,7 @@
 <script type="module">
 import * as gh from "../js/gh.js?v=20261220b";
 import { openPhotoEditor } from "../js/photoedit.js?v=20261220b";
+import { loadBitmap, isImageFile, previewUrl } from "../js/photoload.js?v=20261220b";
 const $ = (id) => document.getElementById(id);
 const esc = G.esc;
 const { site } = await G.load();
@@ -168,17 +169,22 @@ drop.ondragleave = () => drop.classList.remove("over");
 drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); setFiles(e.dataTransfer.files); };
 $("files").onchange = (e) => setFiles(e.target.files);
 function setFiles(list) {
-  picked = [...list].filter((f) => f.type.startsWith("image/"));
-  $("thumbs").innerHTML = picked.map((f) => `<img src="${URL.createObjectURL(f)}" alt="">`).join("");
+  picked = [...list].filter(isImageFile);
+  const skipped = [...list].length - picked.length;
+  if ([...list].length) { $("upmsg").className = "msg"; $("upmsg").textContent = skipped ? `${skipped} file${skipped > 1 ? "s were" : " was"} skipped because ${skipped > 1 ? "they are" : "it is"} not a photo.` : ""; }
+  const mine = picked;                                    // previews are made one by one (iPhone HEIC photos are converted first)
+  $("thumbs").innerHTML = picked.map(() => '<img alt="" style="opacity:.35">').join("");
+  picked.forEach((f, i) => previewUrl(f).then((u) => { if (picked === mine) { const im = $("thumbs").children[i]; if (im) { im.src = u; im.style.opacity = ""; } } })
+    .catch((e) => { if (picked === mine) { const im = $("thumbs").children[i]; if (im) im.title = e.message; $("upmsg").className = "msg err"; $("upmsg").textContent = `${f.name || "A photo"}: ${e.message}`; } }));
   $("upgo").disabled = !picked.length;
   $("upgo").textContent = picked.length > 1 ? `Upload ${picked.length} photos` : "Upload";
 }
 // phone photos are huge: shrink to 2800px JPEG first (the run still crops from a high-res original)
 async function shrink(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const bmp = await loadBitmap(file);
   const s = Math.min(1, 2800 / Math.max(bmp.width, bmp.height));
   const c = document.createElement("canvas"); c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
-  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height); bmp.close && bmp.close();
   return new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
 }
 $("upf").addEventListener("submit", async (e) => {

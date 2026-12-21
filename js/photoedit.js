@@ -1,5 +1,6 @@
 // Photo editor for the admin: crop, rotate, straighten, filters, lighting. Everything happens in the browser on a canvas.
 // openPhotoEditor({ title, src, onSave(fullBlob, thumbBlob), onSend(originalBlob, note) })
+import { loadBitmap } from "./photoload.js?v=20261220b";
 const STYLE = `
 @import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap");
 .pe-modal { position: fixed; inset: 0; z-index: 9500; background: rgba(20,20,20,.78); display: flex; align-items: center; justify-content: center; padding: 14px; font-family: Barlow, sans-serif; }
@@ -118,7 +119,7 @@ export async function openPhotoEditor(opts) {
       <p class="pe-hint" style="margin-top:10px">Drag the box to move it, drag its corners or edges to resize.</p></div>
     <div class="pe-side">
       <h3>Edit photo</h3>
-      <div><h4>Photo</h4><div class="pe-row"><button class="pe-b" id="pepick" type="button">Choose a different photo</button></div><input type="file" id="pefile" accept="image/*" hidden></div>
+      <div><h4>Photo</h4><div class="pe-row"><button class="pe-b" id="pepick" type="button">Choose a different photo</button></div><input type="file" id="pefile" accept="image/*,.heic,.heif" hidden></div>
       <div><h4>Crop</h4><div class="pe-row" id="peasp"></div></div>
       <div><h4>Rotate</h4><div class="pe-row"><button class="pe-b" id="perl" type="button">&#8634; 90&deg;</button><button class="pe-b" id="perr" type="button">90&deg; &#8635;</button></div>
         <div class="pe-sl" style="margin-top:8px"><span>Straighten</span><input type="range" id="pestr" min="-15" max="15" step="0.1" value="0"><output id="peval">0&deg;</output></div></div>
@@ -145,7 +146,7 @@ export async function openPhotoEditor(opts) {
   async function load(blobOrUrl) {
     say("Loading photo\u2026");
     const blob = typeof blobOrUrl === "string" ? await (await fetch(blobOrUrl, { cache: "no-store" })).blob() : blobOrUrl;
-    bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
+    bmp = typeof blobOrUrl === "string" ? await createImageBitmap(blob, { imageOrientation: "from-image" }) : await loadBitmap(blobOrUrl);
     rot = 0; straighten = 0; $("pestr").value = 0; $("peval").textContent = "0\u00b0"; crop = { x: 0, y: 0, w: 1, h: 1 }; A = 0; $("pecrop").style.display = "";
     frame(); if (opts.aspect) setAspect(opts.aspect); else markAspect();
     say(""); redraw();
@@ -217,7 +218,7 @@ export async function openPhotoEditor(opts) {
   $("pepick").onclick = () => $("pefile").click();
   $("pefile").onchange = async (e) => {
     const f = e.target.files[0]; if (!f) return;
-    try { await load(f); original = false; $("pesend").disabled = false; $("pesend").title = ""; } catch (err) { say("That file could not be opened as a photo.", true); }
+    try { await load(f); original = false; $("pesend").disabled = false; $("pesend").title = ""; } catch (err) { say(err.message || "That file could not be opened as a photo.", true); }
   };
 
   const setBusy = (b) => { busy = b; bg.querySelectorAll("button").forEach((x) => { x.disabled = b || (x.id === "pesend" && original); }); };
