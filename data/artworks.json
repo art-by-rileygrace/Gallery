@@ -187,7 +187,7 @@
     "medium": "",
     "dimensions": "",
     "price": 50,
-    "sold": false,
+    "sold": true,
     "featured": false,
     "category": "Paintings",
     "order": 11,
