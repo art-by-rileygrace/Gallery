@@ -81,7 +81,7 @@
     "medium": "",
     "dimensions": "",
     "price": 20,
-    "sold": false,
+    "sold": true,
     "featured": true,
     "category": "Paintings",
     "order": 4,
