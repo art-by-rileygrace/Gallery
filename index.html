@@ -24,14 +24,14 @@
   const { site, works } = await G.load();
   G.chrome(site);
   const f = works.filter((w) => w.featured);
-  const lead = f[0] || works[0];
+  const lead = works.find((w) => w.hero) || f[0] || works[0];   // the work marked "Main home page photo", else the first featured
   if (lead) {
     const h = document.getElementById("hero");
     h.hidden = false; h.href = "work.html?w=" + encodeURIComponent(lead.slug);
     h.innerHTML = `<img src="${G.esc(lead.image)}" alt="${G.esc(lead.title)}">`;
     document.getElementById("herocap").innerHTML = `<span>${G.esc(lead.title)}</span><span>${G.esc([lead.medium, lead.year].filter(Boolean).join(", "))}</span>`;
   }
-  const rest = (f.length > 1 ? f.slice(1) : works.filter((w) => w !== lead)).slice(0, 6);
+  const rest = (f.length > 1 ? f : works).filter((w) => w !== lead).slice(0, 6);
   document.getElementById("grid").innerHTML = rest.map(G.card).join("") || "<p class=empty>New work coming soon.</p>";
 })();
 </script>

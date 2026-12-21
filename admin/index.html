@@ -215,7 +215,7 @@ async function drawWorks() {
     `<div class="sec-title" ${pend.length ? "" : 'style="margin-top:0"'}>On the website (${worksList.length}) <span class="hint" style="font-size:12px;letter-spacing:0;text-transform:none">click a work to edit it</span></div>` +
     (worksList.map((w) => `
       <div class="item work-row" data-open="${esc(w.slug)}" tabindex="0" role="button"><img src="../${esc(w.thumb || w.image)}" alt="">
-        <div class="b"><b>${esc(w.title)}</b>${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
+        <div class="b"><b>${esc(w.title)}</b>${w.hero ? '<span class="pill done">home photo</span>' : ""}${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
         <small>${esc([w.medium, w.year, w.price ? G.money(w.price) : "no price"].filter(Boolean).join(" \u00b7 "))}</small></div></div>`).join("") || '<p class="empty">Nothing here yet.</p>');
 }
 $("p-works").addEventListener("click", (e) => { const r = e.target.closest("[data-open]"); if (r) { editing = r.dataset.open; drawEditor(); window.scrollTo(0, 0); } });
@@ -241,6 +241,7 @@ function drawEditor() {
         ${FIELDS.map(([k, label, kind]) => `<div class="fld"><div class="lbl">${label}</div>
           <div class="val ${kind}" data-k="${k}" tabindex="0">${esc(shown(k, w[k])) || '<span class="ph">add ' + label.toLowerCase().replace(/ \(.*/, "") + "</span>"}</div></div>`).join("")}
         <div class="fld"><div class="lbl">Status</div><div class="chk">
+          <label title="${w.hero ? "This is the big photo on the home page. Tick another work to move it." : "Make this the big photo at the top of the home page"}"><input type="checkbox" data-hero ${w.hero ? "checked disabled" : ""}> Main home page photo</label>
           <label><input type="checkbox" data-t="sold" ${w.sold ? "checked" : ""}> Sold</label>
           <label><input type="checkbox" data-t="featured" ${w.featured ? "checked" : ""}> Featured on home</label>
           <label><input type="checkbox" data-t="hidden" ${w.hidden ? "checked" : ""}> Hidden from site</label></div></div>
@@ -344,6 +345,21 @@ $("p-works").addEventListener(coarse ? "click" : "dblclick", (e) => { if (e.targ
 $("p-works").addEventListener("click", (e) => { if (e.target.id === "editphoto") editPhoto(); });
 $("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "workimg") editPhoto(); });
 $("p-works").addEventListener("change", async (e) => {
+  if (e.target.hasAttribute("data-hero") && editing) {            // only one work can be the main home page photo
+    const slug = editing, msg = $("edmsg"); msg.className = "msg"; msg.textContent = "Saving\u2026"; flash = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { sha, json } = await gh.getFile(repo, "data/artworks.json");
+        const w = json.find((x) => x.slug === slug); if (!w) throw new Error("That work is no longer in the list.");
+        for (const x of json) delete x.hero; w.hero = true;
+        await gh.putFile(repo, "data/artworks.json", JSON.stringify(json, null, 2) + "\n", sha, `Main home page photo: ${w.title}`);
+        worksList = json; flash = { text: "Saved. " + w.title + " is now the big photo on the home page." }; return drawEditor();
+      } catch (err) {
+        if (attempt < 2 && /GitHub said (409|422)/.test(err.message)) continue;
+        flash = { err: true, text: "Did not save: " + err.message }; e.target.checked = false; msg.className = "msg err"; msg.textContent = flash.text; return;
+      }
+    }
+  }
   const t = e.target.dataset.t; if (!t || !editing) return;
   const w = worksList.find((x) => x.slug === editing), msg = $("edmsg");
   const ok = await saveWork(editing, { [t]: e.target.checked }, msg);

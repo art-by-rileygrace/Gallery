@@ -12,7 +12,8 @@
     "order": -1,
     "description": "Blue agapanthus crowd the foreground of a sunlit headland, their rounded blooms echoing the water far below. A green promontory slides toward the open sea under a sky of long, streaked cloud.",
     "image": "images/agapanthus-coast.jpg",
-    "thumb": "images/agapanthus-coast-thumb.jpg"
+    "thumb": "images/agapanthus-coast-thumb.jpg",
+    "hero": true
   },
   {
     "slug": "stacked-books",
