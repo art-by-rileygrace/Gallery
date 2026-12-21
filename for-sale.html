@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gallery</title>
+<link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css?v=20261220b">
+</head>
+<body data-page="for-sale" data-title="For Sale">
+<div id="hdr"></div>
+<main class="wrap">
+<h1 class="page-title">For Sale</h1>
+<div class="filters" id="filters"></div>
+<div class="grid" id="grid" style="margin-top:28px"></div>
+</main>
+<div id="ftr"></div>
+<script src="js/site.js?v=20261220b"></script>
+<script>
+(async () => {
+  const { site, works } = await G.load();
+  G.chrome(site);
+  const avail = works.filter((w) => w.forSale && !w.sold);
+  const cats = [...new Set(avail.map((w) => w.category).filter(Boolean))];
+  let cur = new URLSearchParams(location.search).get("c") || "All";
+  const draw = () => {
+    document.getElementById("filters").innerHTML = cats.length > 1 ? ["All", ...cats].map((c) => `<button class="${c === cur ? "on" : ""}" data-c="${G.esc(c)}">${G.esc(c)}</button>`).join("") : "";
+    const list = cur === "All" ? avail : avail.filter((w) => w.category === cur);
+    document.getElementById("grid").innerHTML = list.map(G.card).join("") ||
+      `<p class="empty">Nothing is listed for sale right now. <a href="contact.html">Get in touch</a> about available work or commissions.</p>`;
+  };
+  document.getElementById("filters").addEventListener("click", (e) => { if (e.target.dataset.c) { cur = e.target.dataset.c; draw(); } });
+  draw();
+})();
+</script>
+</body>
+</html>

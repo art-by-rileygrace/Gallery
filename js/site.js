@@ -36,6 +36,7 @@
         <nav class="nav" aria-label="Main">
           ${link("index.html", "Home", "home")}
           ${link("works.html", "Works", "works")}
+          ${link("for-sale.html", "For Sale", "for-sale")}
           ${link("about.html", "About", "about")}
           ${link("contact.html", "Contact", "contact")}
         </nav>

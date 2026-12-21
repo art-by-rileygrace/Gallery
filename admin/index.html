@@ -215,7 +215,7 @@ async function drawWorks() {
     `<div class="sec-title" ${pend.length ? "" : 'style="margin-top:0"'}>On the website (${worksList.length}) <span class="hint" style="font-size:12px;letter-spacing:0;text-transform:none">click a work to edit it</span></div>` +
     (worksList.map((w) => `
       <div class="item work-row" data-open="${esc(w.slug)}" tabindex="0" role="button"><img src="../${esc(w.thumb || w.image)}" alt="">
-        <div class="b"><b>${esc(w.title)}</b>${w.hero ? '<span class="pill done">home photo</span>' : ""}${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
+        <div class="b"><b>${esc(w.title)}</b>${w.hero ? '<span class="pill done">home photo</span>' : ""}${w.forSale && !w.sold ? '<span class="pill pending">for sale</span>' : ""}${w.sold ? '<span class="pill done">sold</span>' : ""}${w.hidden ? '<span class="pill">hidden</span>' : ""}
         <small>${esc([w.medium, w.year, w.price ? G.money(w.price) : "no price"].filter(Boolean).join(" \u00b7 "))}</small></div></div>`).join("") || '<p class="empty">Nothing here yet.</p>');
 }
 $("p-works").addEventListener("click", (e) => { const r = e.target.closest("[data-open]"); if (r) { editing = r.dataset.open; drawEditor(); window.scrollTo(0, 0); } });
@@ -242,6 +242,7 @@ function drawEditor() {
           <div class="val ${kind}" data-k="${k}" tabindex="0">${esc(shown(k, w[k])) || '<span class="ph">add ' + label.toLowerCase().replace(/ \(.*/, "") + "</span>"}</div></div>`).join("")}
         <div class="fld"><div class="lbl">Status</div><div class="chk">
           <label title="${w.hero ? "This is the big photo on the home page. Tick another work to move it." : "Make this the big photo at the top of the home page"}"><input type="checkbox" data-hero ${w.hero ? "checked disabled" : ""}> Main home page photo</label>
+          <label><input type="checkbox" data-t="forSale" ${w.forSale ? "checked" : ""}> For sale (shows on the For Sale page)</label>
           <label><input type="checkbox" data-t="sold" ${w.sold ? "checked" : ""}> Sold</label>
           <label><input type="checkbox" data-t="featured" ${w.featured ? "checked" : ""}> Featured on home</label>
           <label><input type="checkbox" data-t="hidden" ${w.hidden ? "checked" : ""}> Hidden from site</label></div></div>
