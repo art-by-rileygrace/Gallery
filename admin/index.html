@@ -32,7 +32,7 @@
   .topbar { display: flex; justify-content: space-between; align-items: baseline; margin-top: 40px; }
   .work-row { cursor: pointer; } .work-row:hover { background: #fafafa; }
   .ed { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 28px; margin-top: 20px; align-items: start; }
-  .ed img { width: 100%; background: #eee; }
+  .ed img { width: 100%; background: #eee; } #workimg { cursor: pointer; }
   .fld { margin: 0 0 16px; }
   .val { padding: 6px 8px; margin: 2px -8px 0; cursor: text; border-bottom: 1px dotted #ccc; min-height: 32px; white-space: pre-wrap; }
   .val:hover, .val:focus { background: #f6f6f6; outline: none; border-bottom-color: #888; }
@@ -131,6 +131,7 @@
 <script src="../js/site.js?v=20261220b"></script>
 <script type="module">
 import * as gh from "../js/gh.js?v=20261220b";
+import { openPhotoEditor } from "../js/photoedit.js?v=20261220b";
 const $ = (id) => document.getElementById(id);
 const esc = G.esc;
 const { site } = await G.load();
@@ -232,7 +233,9 @@ function drawEditor() {
   $("p-works").innerHTML = `
     <button class="btn ghost small" id="back">&larr; All works</button>
     <div class="ed">
-      <a href="../work.html?w=${encodeURIComponent(w.slug)}" target="_blank"><img src="../${esc(w.image)}" alt="${esc(w.title)}"></a>
+      <div class="phcol"><img id="workimg" src="../${esc(w.image)}" alt="${esc(w.title)}" tabindex="0" title="${coarse ? "Tap" : "Double-click"} to change or edit the photo">
+        <div class="row-btns"><button class="btn ghost small" id="editphoto" type="button">Edit photo</button><a class="btn ghost small" href="../work.html?w=${encodeURIComponent(w.slug)}" target="_blank" style="text-decoration:none">View on site</a></div>
+        <p class="hint" style="margin:8px 0 0;font-size:12px">${coarse ? "Tap" : "Double-click"} the photo to crop it, add filters, or swap it for a new one.</p></div>
       <div>
         <p class="hint" style="margin:0 0 18px">${ev[0].toUpperCase() + ev.slice(1)} any text to edit it. Enter saves, Esc cancels. Changes go live in a minute or two.</p>
         ${FIELDS.map(([k, label, kind]) => `<div class="fld"><div class="lbl">${label}</div>
@@ -316,6 +319,30 @@ function startEdit(el) {
 }
 $("p-works").addEventListener(coarse ? "click" : "dblclick", (e) => { const el = e.target.closest(".val"); if (el && editing) { e.preventDefault(); startEdit(el); } });
 $("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("val")) startEdit(e.target); });
+function editPhoto() {
+  const w = worksList.find((x) => x.slug === editing); if (!w) return;
+  openPhotoEditor({
+    title: w.title, src: "../" + w.image,
+    async onSave(full, thumb) {
+      const base = `images/${w.slug}-${gh.uid()}`;                  // new file names so browsers never show the old picture
+      await gh.create(repo, base + ".jpg", full, "Update photo");
+      await gh.create(repo, base + "-thumb.jpg", thumb, "Update photo thumbnail");
+      const m = document.createElement("span");
+      if (!(await saveWork(w.slug, { image: base + ".jpg", thumb: base + "-thumb.jpg" }, m))) throw new Error(flash?.text || "could not update the work");
+      w.image = base + ".jpg"; w.thumb = base + "-thumb.jpg"; drawEditor();
+    },
+    async onSend(blob, note) {
+      const id = gh.uid();
+      await gh.create(repo, `queue/${id}.jpg`, blob, "Photo for the morning run");
+      await gh.create(repo, `queue/${id}.json`, JSON.stringify({ id, created: new Date().toISOString(), type: "replace-photo", slug: w.slug, photo: `queue/${id}.jpg`,
+        request: `Replace the photo for "${w.title}" (${w.slug}) with the attached new photo: crop out everything but the artwork, straighten it and even out the lighting.${note ? " Her note: " + note : ""}` }, null, 2), "Change request");
+      flash = { text: "Sent. The morning run will crop the new photo and swap it in." }; drawEditor();
+    },
+  });
+}
+$("p-works").addEventListener(coarse ? "click" : "dblclick", (e) => { if (e.target.id === "workimg") { e.preventDefault(); editPhoto(); } });
+$("p-works").addEventListener("click", (e) => { if (e.target.id === "editphoto") editPhoto(); });
+$("p-works").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "workimg") editPhoto(); });
 $("p-works").addEventListener("change", async (e) => {
   const t = e.target.dataset.t; if (!t || !editing) return;
   const w = worksList.find((x) => x.slug === editing), msg = $("edmsg");
