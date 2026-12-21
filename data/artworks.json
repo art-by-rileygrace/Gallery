@@ -148,7 +148,8 @@
     "order": 8,
     "description": "Two swans curve together against a near-black ground, their necks forming a single sweeping line. Creamy, heavily loaded strokes describe the feathers, with small notes of orange at the beaks.",
     "image": "images/two-swans.jpg",
-    "thumb": "images/two-swans-thumb.jpg"
+    "thumb": "images/two-swans-thumb.jpg",
+    "forSale": true
   },
   {
     "slug": "the-dance",
