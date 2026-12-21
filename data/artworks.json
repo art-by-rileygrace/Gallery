@@ -51,7 +51,7 @@
     "medium": "",
     "dimensions": "",
     "price": 40,
-    "sold": false,
+    "sold": true,
     "featured": true,
     "category": "Paintings",
     "order": 2,
