@@ -138,8 +138,9 @@ export async function openPhotoEditor(opts) {
     say("Loading photo\u2026");
     const blob = typeof blobOrUrl === "string" ? await (await fetch(blobOrUrl, { cache: "no-store" })).blob() : blobOrUrl;
     bmp = await createImageBitmap(blob, { imageOrientation: "from-image" });
-    rot = 0; straighten = 0; $("pestr").value = 0; $("peval").textContent = "0\u00b0"; crop = { x: 0, y: 0, w: 1, h: 1 }; A = 0; markAspect(); say("");
-    redraw();
+    rot = 0; straighten = 0; $("pestr").value = 0; $("peval").textContent = "0\u00b0"; crop = { x: 0, y: 0, w: 1, h: 1 }; A = 0; $("pecrop").style.display = "";
+    frame(); if (opts.aspect) setAspect(opts.aspect); else markAspect();
+    say(""); redraw();
   }
 
   function frame() { const sc = Math.min(1, 1000 / Math.max(bmp.width, bmp.height)), r = render(bmp, theta(), sc, { x: 0, y: 0, w: 1, h: 1 }); pw = r.W; ph = r.H; return r; }
@@ -156,15 +157,15 @@ export async function openPhotoEditor(opts) {
   // aspect buttons
   const markAspect = () => bg.querySelectorAll("#peasp .pe-b").forEach((b) => b.classList.toggle("on", +b.dataset.a === A || (A === 0 && b.dataset.a === "0")));
   $("peasp").innerHTML = ASPECTS.map(([n, v]) => `<button class="pe-b" type="button" data-a="${v}">${n}</button>`).join("");
-  $("peasp").onclick = (e) => {
-    const b = e.target.closest("button"); if (!b) return; let v = +b.dataset.a;
-    if (v === -1) v = pw / ph; A = v; markAspect();
+  function setAspect(v) {
+    A = v; markAspect();
     if (A) {                                      // largest box of this shape inside the current one, same centre
       let w = crop.w * pw, h = crop.h * ph; if (w / h > A) w = h * A; else h = w / A;
       const cx = crop.x + crop.w / 2, cy = crop.y + crop.h / 2, nw = w / pw, nh = h / ph;
       crop = { x: clamp(cx - nw / 2, 0, 1 - nw), y: clamp(cy - nh / 2, 0, 1 - nh), w: nw, h: nh }; placeCrop();
     }
-  };
+  }
+  $("peasp").onclick = (e) => { const b = e.target.closest("button"); if (!b || !bmp) return; let v = +b.dataset.a; if (v === -1) v = pw / ph; setAspect(v); };
   markAspect();
 
   // dragging the crop box
@@ -189,7 +190,7 @@ export async function openPhotoEditor(opts) {
   const endDrag = () => { drag = null; }; $("pecrop").addEventListener("pointerup", endDrag); $("pecrop").addEventListener("pointercancel", endDrag);
 
   // rotate / straighten (resets the crop, since the frame changes)
-  const resetCrop = () => { crop = { x: 0, y: 0, w: 1, h: 1 }; };
+  const resetCrop = () => { crop = { x: 0, y: 0, w: 1, h: 1 }; if (opts.aspect && A) { const keep = A; frame(); setAspect(keep); } };
   $("perl").onclick = () => { rot = (rot + 3) % 4; resetCrop(); redraw(); };
   $("perr").onclick = () => { rot = (rot + 1) % 4; resetCrop(); redraw(); };
   $("pestr").oninput = (e) => { straighten = +e.target.value; $("peval").textContent = straighten.toFixed(1).replace(/\.0$/, "") + "\u00b0"; resetCrop(); redraw(); };
@@ -201,7 +202,7 @@ export async function openPhotoEditor(opts) {
   const syncSliders = () => bg.querySelectorAll("#pesl input").forEach((i) => { i.value = params[i.dataset.k]; i.nextElementSibling.textContent = params[i.dataset.k]; });
   $("pefil").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; preset = b.dataset.f; params = { ...DEFAULTS, ...PRESETS[preset] }; markPreset(); syncSliders(); redraw(); };
   $("pesl").oninput = (e) => { const k = e.target.dataset.k; if (!k) return; params[k] = +e.target.value; e.target.nextElementSibling.textContent = e.target.value; preset = ""; markPreset(); redraw(); };
-  $("pereset").onclick = () => { params = { ...DEFAULTS }; preset = "Original"; rot = 0; straighten = 0; $("pestr").value = 0; $("peval").textContent = "0\u00b0"; A = 0; markAspect(); resetCrop(); markPreset(); syncSliders(); redraw(); };
+  $("pereset").onclick = () => { params = { ...DEFAULTS }; preset = "Original"; rot = 0; straighten = 0; $("pestr").value = 0; $("peval").textContent = "0\u00b0"; resetCrop(); setAspect(opts.aspect || 0); markPreset(); syncSliders(); redraw(); };
   markPreset();
 
   // choose a different photo
@@ -216,12 +217,12 @@ export async function openPhotoEditor(opts) {
   bg.addEventListener("mousedown", (e) => { if (e.target === bg && !busy) close(); });
 
   $("pesave").onclick = async () => {
-    if (!bmp) return; setBusy(true); say("Saving\u2026");
+    if (!bmp) { say("Choose a photo first.", true); return; } setBusy(true); say("Saving\u2026");
     try {
       const long = Math.max(bmp.width, bmp.height), th = theta();
       const c = Math.abs(Math.cos(th)), s = Math.abs(Math.sin(th));
       const Wn = bmp.width * c + bmp.height * s, Hn = bmp.width * s + bmp.height * c;
-      const scale = Math.min(1, 2000 / Math.max(crop.w * Wn, crop.h * Hn));       // long side of the result is at most 2000px
+      const scale = Math.min(1, (opts.maxSide || 2000) / Math.max(crop.w * Wn, crop.h * Hn));       // long side of the result is capped
       const { cv } = render(bmp, th, scale, crop); adjust(cv, params);
       const tw = Math.min(800, cv.width), thumb = document.createElement("canvas"); thumb.width = tw; thumb.height = Math.round((cv.height * tw) / cv.width);
       const tx = thumb.getContext("2d"); tx.imageSmoothingQuality = "high"; tx.drawImage(cv, 0, 0, thumb.width, thumb.height);
@@ -237,5 +238,8 @@ export async function openPhotoEditor(opts) {
     } catch (err) { say("Did not send: " + err.message, true); setBusy(false); }
   };
 
+  if (!opts.onSend) $("pesend").style.display = "none"; if (!opts.onSend) bg.querySelector("#penote").closest("div").style.display = "none";
+  if (opts.maxSide) opts.maxSide = +opts.maxSide;
+  if (!opts.src) { $("pecrop").style.display = "none"; say("Choose a photo to begin."); setTimeout(() => $("pepick").focus(), 0); return; }
   try { await load(opts.src); } catch (err) { say("Could not load the current photo: " + err.message, true); }
 }

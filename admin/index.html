@@ -375,10 +375,9 @@ async function drawAbout() {
     <p class="hint" style="margin:0 0 22px">${ev} any text to edit it. Enter saves, Esc cancels. Changes go live in a minute or two.</p>
     <div class="ab">
       <div class="photo">
-        ${d.portrait ? `<img src="../${esc(d.portrait)}" alt="Headshot">` : '<div class="none">No headshot yet</div>'}
+        ${d.portrait ? `<img id="aboutimg" src="../${esc(d.portrait)}" alt="Headshot" title="${coarse ? "Tap" : "Double-click"} to edit the photo" style="cursor:pointer">` : '<div class="none">No headshot yet</div>'}
         <div class="row-btns"><button class="btn ghost small" id="pickphoto">${d.portrait ? "Change photo" : "Add photo"}</button>${d.portrait ? '<button class="btn ghost small" id="rmphoto">Remove</button>' : ""}</div>
-        <input type="file" id="photofile" accept="image/*" hidden>
-        <div id="cropbox"></div>
+        
       </div>
       <div>
         ${one("name", "Name")}${one("email", "Email")}${one("instagram", "Instagram link")}
@@ -414,57 +413,28 @@ function editAbout(el) {
   }
 }
 $("p-about").addEventListener(coarse ? "click" : "dblclick", (e) => { const el = e.target.closest(".val"); if (el) { e.preventDefault(); editAbout(el); } });
+$("p-about").addEventListener(coarse ? "click" : "dblclick", (e) => { if (e.target.id === "aboutimg") { e.preventDefault(); editHeadshot(); } });
 $("p-about").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("val")) editAbout(e.target); });
 $("p-about").addEventListener("click", async (e) => {
   const t = e.target;
   if (t.id === "addpara") { if (await saveAbout((j) => { (j.about = j.about || []).push("New paragraph. Double-click to write it."); }, "Add about paragraph")) drawAbout(); else drawAbout(); }
   else if (t.dataset.rm != null) { const i = +t.dataset.rm; if (confirm("Remove this paragraph?")) { await saveAbout((j) => { j.about.splice(i, 1); }, "Remove about paragraph"); drawAbout(); } }
   else if (t.id === "rmphoto") { if (confirm("Remove the headshot from the About page?")) { await saveAbout((j) => { j.portrait = ""; }, "Remove headshot"); drawAbout(); } }
-  else if (t.id === "pickphoto") $("photofile").click();
+  else if (t.id === "pickphoto") editHeadshot();
 });
-$("p-about").addEventListener("change", (e) => { if (e.target.id === "photofile" && e.target.files[0]) startCrop(e.target.files[0]); });
 
-// headshot: pick, drag to position, zoom, then it is cropped to 4:5 in the browser and saved
-async function startCrop(file) {
-  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const box = $("cropbox"), FW = 240, FH = 300;
-  box.innerHTML = `<p class="hint" style="margin:16px 0 8px">Drag to position, slide to zoom.</p>
-    <div class="crop" id="crop"><img id="cimg" alt=""></div>
-    <input type="range" id="zoom" min="1" max="3" step="0.01" value="1" style="margin:10px 0" aria-label="Zoom">
-    <div class="row-btns"><button class="btn small" id="savephoto">Save photo</button><button class="btn ghost small" id="cancelphoto">Cancel</button></div>
-    <p class="msg" id="phmsg"></p>`;
-  const img = $("cimg"), crop = $("crop"), zoom = $("zoom");
-  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
-  img.src = c.toDataURL("image/jpeg", 0.85);
-  const cover = Math.max(FW / bmp.width, FH / bmp.height);          // scale at which the photo just covers the frame
-  let s = 1, ox = 0, oy = 0;
-  const place = () => {
-    const iw = bmp.width * cover * s, ih = bmp.height * cover * s;
-    ox = Math.min(0, Math.max(FW - iw, ox)); oy = Math.min(0, Math.max(FH - ih, oy));
-    Object.assign(img.style, { width: iw + "px", height: ih + "px", left: ox + "px", top: oy + "px" });
-  };
-  const centre = () => { const iw = bmp.width * cover * s, ih = bmp.height * cover * s; ox = (FW - iw) / 2; oy = (FH - ih) / 2; place(); };
-  centre();
-  zoom.oninput = () => { const f = (-ox + FW / 2) / (bmp.width * cover * s), g = (-oy + FH / 2) / (bmp.height * cover * s); s = +zoom.value; ox = FW / 2 - f * bmp.width * cover * s; oy = FH / 2 - g * bmp.height * cover * s; place(); };
-  let drag = null;
-  crop.onpointerdown = (e) => { drag = { x: e.clientX - ox, y: e.clientY - oy }; crop.setPointerCapture(e.pointerId); };
-  crop.onpointermove = (e) => { if (drag) { ox = e.clientX - drag.x; oy = e.clientY - drag.y; place(); } };
-  crop.onpointerup = () => { drag = null; };
-  $("cancelphoto").onclick = () => { box.innerHTML = ""; $("photofile").value = ""; };
-  $("savephoto").onclick = async () => {
-    const m = $("phmsg"); $("savephoto").disabled = true; m.className = "msg"; m.textContent = "Saving\u2026";
-    try {
-      const iw = bmp.width * cover * s, ih = bmp.height * cover * s;
-      const out = document.createElement("canvas"); out.width = 1000; out.height = 1250;
-      out.getContext("2d").drawImage(bmp, (-ox / iw) * bmp.width, (-oy / ih) * bmp.height, (FW / iw) * bmp.width, (FH / ih) * bmp.height, 0, 0, 1000, 1250);
-      const blob = await new Promise((r) => out.toBlob(r, "image/jpeg", 0.9));
+// headshot: same editor as the work photos, locked to the 4:5 portrait shape
+function editHeadshot() {
+  openPhotoEditor({
+    title: "Headshot", src: siteData && siteData.portrait ? "../" + siteData.portrait : null, aspect: 4 / 5, maxSide: 1250,
+    async onSave(full) {
       const path = `images/portrait-${gh.uid()}.jpg`;
-      await gh.create(repo, path, blob, "Add headshot");
+      await gh.create(repo, path, full, "Add headshot");
       const r = await commitSite((j) => { j.portrait = path; }, "Set headshot");
       if (!r.ok) throw new Error(r.error);
       aboutFlash = { text: "Saved. It will be live in a minute or two." }; drawAbout();
-    } catch (err) { m.className = "msg err"; m.textContent = "Did not save: " + err.message; $("savephoto").disabled = false; }
-  };
+    },
+  });
 }
 
 // ---- change requests ----
