@@ -57,8 +57,7 @@
     "order": 2,
     "description": "Cows graze along a green headland, the dark line of the sea behind them and a saturated blue sky above. One animal turns to face the viewer and holds the eye, steady and unhurried.",
     "image": "images/pasture-by-the-sea.jpg",
-    "thumb": "images/pasture-by-the-sea-thumb.jpg",
-    "hero": true
+    "thumb": "images/pasture-by-the-sea-thumb.jpg"
   },
   {
     "slug": "meeting",
@@ -88,7 +87,8 @@
     "order": 4,
     "description": "An orange lily unfurls against a dark, inky blue ground, its petals swept back in curling strokes of red, amber and cream. The bright flower glows against the cool background and a single pale green leaf.",
     "image": "images/tiger-lily.jpg",
-    "thumb": "images/tiger-lily-thumb.jpg"
+    "thumb": "images/tiger-lily-thumb.jpg",
+    "hero": true
   },
   {
     "slug": "ornaments",
