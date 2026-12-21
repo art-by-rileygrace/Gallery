@@ -21,7 +21,7 @@
     "medium": "",
     "dimensions": "",
     "price": 10,
-    "sold": false,
+    "sold": true,
     "featured": true,
     "category": "Paintings",
     "order": 0,
