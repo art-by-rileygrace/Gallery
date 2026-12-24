@@ -225,5 +225,20 @@
     "description": "Wine Bottles",
     "image": "images/two-green-bottles.jpg",
     "thumb": "images/two-green-bottles-thumb.jpg"
+  },
+  {
+    "slug": "cosmo",
+    "title": "Cosmo",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "5\" x 9\"",
+    "price": 30,
+    "sold": false,
+    "featured": false,
+    "category": "Paintings",
+    "order": -4,
+    "description": "A single white cosmos bloom, its petals pulled up in feathery strokes of grey and cream, rises above a soft pink ground. A yellow centre anchors the flower, and a slender green stem branches into fine, wiry leaves and a small closed bud. The pale flower and the thin line of the stem pull the eye steadily up and down the narrow panel.",
+    "image": "images/cosmo.jpg",
+    "thumb": "images/cosmo-thumb.jpg"
   }
 ]
