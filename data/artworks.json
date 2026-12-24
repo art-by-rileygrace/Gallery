@@ -195,5 +195,20 @@
     "description": "Two hands move across black and ivory keys, their fingers drawn in warm, scraped strokes of peach, rose and brown. The close crop and strong contrast of the keyboard keep the focus on the gesture.",
     "image": "images/piano-hands.jpg",
     "thumb": "images/piano-hands-thumb.jpg"
+  },
+  {
+    "slug": "horse-replica",
+    "title": "Horse Replica",
+    "year": 2026,
+    "medium": "Acrylic on Canvas",
+    "dimensions": "36\" x 24\"",
+    "price": 150,
+    "sold": false,
+    "featured": false,
+    "category": "Paintings",
+    "order": -2,
+    "description": "A white horse and its rider are laid in thick, scraped paint against a deep green field. The figure in dark jacket and ochre, faceless head sits high on the animal's back, while loose graphite lines trace the reins and a small star across the pale body. The eye travels from the dark torso down the textured white mass and out to the green wedges at its edges.",
+    "image": "images/horse-replica.jpg",
+    "thumb": "images/horse-replica-thumb.jpg"
   }
 ]
