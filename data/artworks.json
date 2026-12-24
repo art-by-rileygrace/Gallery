@@ -240,5 +240,20 @@
     "description": "A single white cosmos bloom, its petals pulled up in feathery strokes of grey and cream, rises above a soft pink ground. A yellow centre anchors the flower, and a slender green stem branches into fine, wiry leaves and a small closed bud. The pale flower and the thin line of the stem pull the eye steadily up and down the narrow panel.",
     "image": "images/cosmo.jpg",
     "thumb": "images/cosmo-thumb.jpg"
+  },
+  {
+    "slug": "disorbos-bakery",
+    "title": "DiSorbo’s Bakery",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "12\" x 9\"",
+    "price": 100,
+    "sold": true,
+    "featured": false,
+    "category": "Paintings",
+    "order": -5,
+    "description": "A grey-scale townhouse front, painted in thick, blocky strokes. Two bay windows and arched upper windows rise over a brick ground floor, with hand-lettered signs for a bakery and a meat market running across the storefronts. Dark neighbouring buildings frame the edges, and the white trim and signs catch the light.",
+    "image": "images/disorbos-bakery.jpg",
+    "thumb": "images/disorbos-bakery-thumb.jpg"
   }
 ]
