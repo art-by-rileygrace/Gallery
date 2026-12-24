@@ -210,5 +210,20 @@
     "description": "A white horse and its rider are laid in thick, scraped paint against a deep green field. The figure in dark jacket and ochre, faceless head sits high on the animal's back, while loose graphite lines trace the reins and a small star across the pale body. The eye travels from the dark torso down the textured white mass and out to the green wedges at its edges.",
     "image": "images/horse-replica.jpg",
     "thumb": "images/horse-replica-thumb.jpg"
+  },
+  {
+    "slug": "two-green-bottles",
+    "title": "Two Green Bottles",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "5\" x 9\"",
+    "price": 30,
+    "sold": false,
+    "featured": false,
+    "category": "Paintings",
+    "order": -3,
+    "description": "Wine Bottles",
+    "image": "images/two-green-bottles.jpg",
+    "thumb": "images/two-green-bottles-thumb.jpg"
   }
 ]
