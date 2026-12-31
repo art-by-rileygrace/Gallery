@@ -203,7 +203,7 @@
     "medium": "Acrylic on Canvas",
     "dimensions": "36\" x 24\"",
     "price": 150,
-    "sold": false,
+    "sold": true,
     "featured": false,
     "category": "Paintings",
     "order": -2,
