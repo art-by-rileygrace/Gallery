@@ -142,7 +142,7 @@
     "medium": "Acrylic on Paper",
     "dimensions": "12\" x 16\"",
     "price": 50,
-    "sold": false,
+    "sold": true,
     "featured": false,
     "category": "Paintings",
     "order": 8,
