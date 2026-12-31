@@ -87,8 +87,7 @@
     "order": 4,
     "description": "An orange lily unfurls against a dark, inky blue ground, its petals swept back in curling strokes of red, amber and cream. The bright flower glows against the cool background and a single pale green leaf.",
     "image": "images/tiger-lily.jpg",
-    "thumb": "images/tiger-lily-thumb.jpg",
-    "hero": true
+    "thumb": "images/tiger-lily-thumb.jpg"
   },
   {
     "slug": "ornaments",
@@ -149,7 +148,8 @@
     "description": "Two swans curve together against a near-black ground, their necks forming a single sweeping line. Creamy, heavily loaded strokes describe the feathers, with small notes of orange at the beaks.",
     "image": "images/two-swans.jpg",
     "thumb": "images/two-swans-thumb.jpg",
-    "forSale": true
+    "forSale": true,
+    "hero": true
   },
   {
     "slug": "the-dance",
