@@ -256,5 +256,20 @@
     "description": "A grey-scale townhouse front, painted in thick, blocky strokes. Two bay windows and arched upper windows rise over a brick ground floor, with hand-lettered signs for a bakery and a meat market running across the storefronts. Dark neighbouring buildings frame the edges, and the white trim and signs catch the light.",
     "image": "images/disorbos-bakery.jpg",
     "thumb": "images/disorbos-bakery-thumb.jpg"
+  },
+  {
+    "slug": "the-martini-man",
+    "title": "The Martini Man",
+    "year": 2026,
+    "medium": "",
+    "dimensions": "9\" x 12\"",
+    "price": null,
+    "sold": true,
+    "featured": false,
+    "category": "Paintings",
+    "order": -6,
+    "description": "A bartender in white shirt, bow tie and braces throws his shaker overhead, the motion smeared into a fan of black, rust and white strokes against a deep cobalt ground. Thick, palette-knife whites build the shirt while the face is lost in dark, slashing hair. At the foot of the canvas a martini glass, an ice bucket and a green bottle sit on a bar top that reflects blue and amber, pulling the eye down from the blur of movement to stillness.",
+    "image": "images/the-martini-man.jpg",
+    "thumb": "images/the-martini-man-thumb.jpg"
   }
 ]
